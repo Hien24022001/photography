@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Photography Gallery Platform
 
-## Getting Started
+Private client galleries for a photographer, built with Next.js (App Router, TypeScript, Tailwind), PostgreSQL (Neon) via Drizzle ORM, and Redis (Upstash). See [docs/](docs/) for the PRD, architecture and delivery plan.
 
-First, run the development server:
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in the values (see below)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Secrets live in `.env.local`, which is gitignored. Never commit real values, and never paste them in issues, PRs or chat. `.env.example` is the committed template listing every variable.
 
-## Learn More
+| Variable | Where to get it |
+| --- | --- |
+| `DATABASE_URL` | Neon console, pooled connection string |
+| `DATABASE_URL_UNPOOLED` | Neon console, direct connection string (used for migrations) |
+| `UPSTASH_REDIS_REST_URL` | Upstash console, database, REST API |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash console, database, REST API (regular token, not read-only) |
 
-To learn more about Next.js, take a look at the following resources:
+The app validates required variables on startup (`src/lib/env.ts`). A missing or malformed variable stops it with an error that names the variable, never its value.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+When you add a new variable: add it to `.env.example` (placeholder only) and to the schema in `src/lib/env.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js dev server, production build, run build |
+| `npm run lint` / `typecheck` | ESLint, TypeScript check |
+| `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations and studio |
+| `npm run db:check` / `redis:check` | Verify the Postgres / Redis connection |
