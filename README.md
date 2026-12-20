@@ -35,3 +35,9 @@ When you add a new variable: add it to `.env.example` (placeholder only) and to 
 | `npm run lint` / `typecheck` / `test` | ESLint, TypeScript check, Vitest unit tests (also run by CI on every push and PR) |
 | `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations and studio |
 | `npm run db:check` / `redis:check` | Verify the Postgres / Redis connection |
+
+## Deploys (Vercel)
+
+- Every pull request gets a **preview deployment**; merging to `main` updates the **production/staging** deployment.
+- Set the environment variables above in the Vercel project (Settings, Environment Variables). Use the Neon `dev` branch and a non-production Upstash database for **Preview**, and the real ones for **Production**. Never commit them.
+- After a deploy, open `/api/health`. It returns `{"status":"ok","database":"ok","redis":"ok"}` (HTTP 200) when both services are reachable, or HTTP 503 with `"error"` for the failing one. It never returns connection details.
