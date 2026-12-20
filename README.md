@@ -32,6 +32,6 @@ When you add a new variable: add it to `.env.example` (placeholder only) and to 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, run build |
-| `npm run lint` / `typecheck` | ESLint, TypeScript check |
+| `npm run lint` / `typecheck` / `test` | ESLint, TypeScript check, Vitest unit tests (also run by CI on every push and PR) |
 | `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle migrations and studio |
 | `npm run db:check` / `redis:check` | Verify the Postgres / Redis connection |
