@@ -17,7 +17,7 @@ A single Next.js codebase serves both the React frontend and the backend (API ro
 The browser only ever talks to the Next.js app. All Google Drive and database access happens server-side; API routes fetch folder contents from Drive live, on each gallery request.
 
 ```
-Browser (Client) ──> Next.js App (Frontend + API routes) ──> Notification Service (Email / SMS)
+Browser (Client) ──> Next.js App (Frontend + API routes) ──> Notification Service (Email)
                             │        │        │
                             │        │        └──> Google Drive API ──> Google Drive (photo storage, source of truth)
                             │        └──> Redis Cache (sessions, short-TTL Drive listing cache) ──> PostgreSQL (users, folders, favorites, comments)

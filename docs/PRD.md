@@ -111,7 +111,7 @@ Give photographers a single, permission-aware place to deliver galleries to clie
 
 **5.10 Notifications**
 
-- Email (and optionally SMS) to the client when the photographer marks a new Edited batch as ready (manually triggered — there is no background job watching Drive for new uploads).
+- Email to the client when the photographer marks a new Edited batch as ready (manually triggered — there is no background job watching Drive for new uploads).
 - Email to the photographer when a client adds a Workbook selection or leaves a comment.
 - Notification preferences configurable per user (on/off per event type).
 

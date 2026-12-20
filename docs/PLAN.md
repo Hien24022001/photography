@@ -132,7 +132,6 @@ Done when: the right people get emails for the right events, and can opt out.
 - US12398: As the photographer, I want a "notify client: edits ready" button so that clients are told when a batch is delivered (manual, since there is no sync job).
 - US12399: As a user, I want to turn each notification type on or off so that I only get what I want.
 - US12400: As the system, I want sent notifications logged so that there is an audit trail.
-- US12401: As a client, I want an optional SMS for edits ready (stretch) so that I see it quickly.
 
 ## F0012: Workbook limits
 
