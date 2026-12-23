@@ -4,6 +4,14 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   UPSTASH_REDIS_REST_URL: z.string().url(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+  // Optional: seconds of inactivity before a session expires (default 30 min).
+  // Lower it (e.g. 20) to test expiry locally. Bounded so a typo can't disable it.
+  SESSION_IDLE_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(5)
+    .max(60 * 60 * 24 * 7)
+    .default(60 * 30),
 });
 
 const parsed = schema.safeParse(process.env);
