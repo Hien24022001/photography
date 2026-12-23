@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { ApertureIcon } from "@/components/auth/ui";
 import {
@@ -53,9 +54,100 @@ function Tile({
   );
 }
 
-export default async function Home() {
+// Auth-dependent parts are async and wrapped in <Suspense> by the page, so the
+// rest of the page prerenders as a static shell (Cache Components requirement).
+async function NavActions() {
   const user = await getCurrentUser();
+  return (
+    <nav className="flex items-center gap-2 text-sm font-medium">
+      {user ? (
+        <form action={logout}>
+          <button
+            type="submit"
+            className="cursor-pointer rounded-lg px-4 py-2 text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
+          >
+            Sign out
+          </button>
+        </form>
+      ) : (
+        <>
+          <Link
+            href="/login"
+            className="rounded-lg px-4 py-2 text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/register"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+          >
+            Get started
+          </Link>
+        </>
+      )}
+    </nav>
+  );
+}
 
+async function HeroCopy() {
+  const user = await getCurrentUser();
+  return (
+    <div>
+      <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
+        <span className="size-1.5 rounded-full bg-indigo-500" />
+        {user ? "You're signed in" : "Your private photo gallery"}
+      </span>
+
+      {user ? (
+        <>
+          <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
+            Welcome back,{" "}
+            <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
+              {user.username}
+            </span>
+          </h1>
+          <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
+            Your gallery is on its way. Soon you&apos;ll browse, favourite and
+            download your photos right here.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
+            Every frame,{" "}
+            <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
+              ready to choose.
+            </span>
+          </h1>
+          <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
+            View your shoot in full quality, pick your favourites and download
+            the finished edits — all in one private place.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/register" className={primaryBtn}>
+              Create your account
+            </Link>
+            <Link href="/login" className={ghostBtn}>
+              Sign in
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function HeroSkeleton() {
+  return (
+    <div aria-hidden className="space-y-5">
+      <div className="h-6 w-44 animate-pulse rounded-full bg-slate-200/70 dark:bg-slate-800" />
+      <div className="h-32 w-full max-w-lg animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800" />
+      <div className="h-16 w-full max-w-md animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800" />
+    </div>
+  );
+}
+
+export default function Home() {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       <div className="pointer-events-none absolute -left-40 -top-40 size-[34rem] rounded-full bg-indigo-400/25 blur-3xl dark:bg-indigo-600/20" />
@@ -72,79 +164,20 @@ export default async function Home() {
           </span>
           Photo Gallery
         </Link>
-        <nav className="flex items-center gap-2 text-sm font-medium">
-          {user ? (
-            <form action={logout}>
-              <button
-                type="submit"
-                className="cursor-pointer rounded-lg px-4 py-2 text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
-              >
-                Sign out
-              </button>
-            </form>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="rounded-lg px-4 py-2 text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-lg bg-slate-900 px-4 py-2 text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
-              >
-                Get started
-              </Link>
-            </>
-          )}
-        </nav>
+        <Suspense
+          fallback={
+            <div className="h-9 w-44 animate-pulse rounded-lg bg-slate-200/70 dark:bg-slate-800" />
+          }
+        >
+          <NavActions />
+        </Suspense>
       </header>
 
       {/* Hero */}
       <main className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-8 lg:grid-cols-2 lg:py-12">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
-            <span className="size-1.5 rounded-full bg-indigo-500" />
-            {user ? "You're signed in" : "Your private photo gallery"}
-          </span>
-
-          {user ? (
-            <>
-              <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
-                Welcome back,{" "}
-                <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
-                  {user.username}
-                </span>
-              </h1>
-              <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
-                Your gallery is on its way. Soon you&apos;ll browse, favourite
-                and download your photos right here.
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
-                Every frame,{" "}
-                <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
-                  ready to choose.
-                </span>
-              </h1>
-              <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
-                View your shoot in full quality, pick your favourites and
-                download the finished edits — all in one private place.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/register" className={primaryBtn}>
-                  Create your account
-                </Link>
-                <Link href="/login" className={ghostBtn}>
-                  Sign in
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
+        <Suspense fallback={<HeroSkeleton />}>
+          <HeroCopy />
+        </Suspense>
 
         {/* Collage */}
         <div
