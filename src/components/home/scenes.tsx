@@ -38,9 +38,18 @@ export function MountainSunset({ className }: SceneProps) {
       <rect width="300" height="400" fill="url(#ms-sky)" />
       <circle cx="170" cy="230" r="46" fill="#fde68a" opacity="0.95" />
       <circle cx="170" cy="230" r="70" fill="#fde68a" opacity="0.18" />
-      <path d="M0 290 L70 210 L120 262 L185 180 L300 300 L300 400 L0 400Z" fill="#5b2a6e" />
-      <path d="M0 330 L60 270 L130 322 L210 250 L300 335 L300 400 L0 400Z" fill="#3a1d55" />
-      <path d="M0 372 L90 330 L170 366 L300 320 L300 400 L0 400Z" fill="#1f1038" />
+      <path
+        d="M0 290 L70 210 L120 262 L185 180 L300 300 L300 400 L0 400Z"
+        fill="#5b2a6e"
+      />
+      <path
+        d="M0 330 L60 270 L130 322 L210 250 L300 335 L300 400 L0 400Z"
+        fill="#3a1d55"
+      />
+      <path
+        d="M0 372 L90 330 L170 366 L300 320 L300 400 L0 400Z"
+        fill="#1f1038"
+      />
     </Svg>
   );
 }

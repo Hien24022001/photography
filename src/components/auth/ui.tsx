@@ -43,11 +43,7 @@ export function EyeIcon({ off }: { off: boolean }) {
 
 export function ApertureIcon({ className }: { className?: string }) {
   return (
-    <svg
-      {...iconProps}
-      strokeWidth={1.6}
-      className={className}
-    >
+    <svg {...iconProps} strokeWidth={1.6} className={className}>
       <circle cx="12" cy="12" r="9.5" />
       <path d="m14.3 8.5 4.9-.4M9.7 8.5 12 3M7.2 12 4.5 16.5M9.7 15.5l-3.6 3.3M14.3 15.5 12 21M16.8 12l2.7 4.5" />
     </svg>
@@ -70,13 +66,7 @@ export const leadingIcon =
 export const submitClass =
   "flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 active:translate-y-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
 
-export function FieldErrors({
-  id,
-  errors,
-}: {
-  id: string;
-  errors?: string[];
-}) {
+export function FieldErrors({ id, errors }: { id: string; errors?: string[] }) {
   if (!errors?.length) return null;
   return (
     <ul id={id} role="alert" className="mt-2 space-y-1">

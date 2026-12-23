@@ -52,13 +52,19 @@ describe("createSession", () => {
     const [name, id, cookieOpts] = cookieStore.set.mock.calls[0];
     expect(name).toBe(SESSION_COOKIE);
     expect(key).toBe(`session:${id}`);
-    expect(cookieOpts).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+    expect(cookieOpts).toMatchObject({
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
   });
 
   it("issues a new ID every time (no session fixation)", async () => {
     await createSession(data);
     await createSession(data);
-    expect(cookieStore.set.mock.calls[0][1]).not.toBe(cookieStore.set.mock.calls[1][1]);
+    expect(cookieStore.set.mock.calls[0][1]).not.toBe(
+      cookieStore.set.mock.calls[1][1],
+    );
   });
 });
 

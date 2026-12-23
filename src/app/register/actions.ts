@@ -10,7 +10,9 @@ export async function register(
   formData: FormData,
 ): Promise<RegisterFormState> {
   const rawUsername = formData.get("username");
-  const values = { username: typeof rawUsername === "string" ? rawUsername : "" };
+  const values = {
+    username: typeof rawUsername === "string" ? rawUsername : "",
+  };
 
   const parsed = RegisterSchema.safeParse({
     username: rawUsername,

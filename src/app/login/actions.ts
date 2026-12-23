@@ -21,7 +21,9 @@ export async function login(
   formData: FormData,
 ): Promise<LoginFormState> {
   const rawUsername = formData.get("username");
-  const values = { username: typeof rawUsername === "string" ? rawUsername : "" };
+  const values = {
+    username: typeof rawUsername === "string" ? rawUsername : "",
+  };
 
   const parsed = LoginSchema.safeParse({
     username: rawUsername,
@@ -33,7 +35,11 @@ export async function login(
 
   const { username, password } = parsed.data;
   const [user] = await db
-    .select({ id: users.id, role: users.role, passwordHash: users.passwordHash })
+    .select({
+      id: users.id,
+      role: users.role,
+      passwordHash: users.passwordHash,
+    })
     .from(users)
     .where(eq(users.username, username))
     .limit(1);
