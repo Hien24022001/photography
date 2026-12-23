@@ -5,9 +5,21 @@ import { z } from "zod";
 export const PASSWORD_MAX_LENGTH = 128; // also bounds hashing cost
 
 export const PASSWORD_RULES = [
-  { id: "length", label: "At least 10 characters", test: (p: string) => p.length >= 10 },
-  { id: "lower", label: "One lowercase letter", test: (p: string) => /[a-z]/.test(p) },
-  { id: "upper", label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
+  {
+    id: "length",
+    label: "At least 10 characters",
+    test: (p: string) => p.length >= 10,
+  },
+  {
+    id: "lower",
+    label: "One lowercase letter",
+    test: (p: string) => /[a-z]/.test(p),
+  },
+  {
+    id: "upper",
+    label: "One uppercase letter",
+    test: (p: string) => /[A-Z]/.test(p),
+  },
   { id: "number", label: "One number", test: (p: string) => /[0-9]/.test(p) },
   {
     id: "special",
@@ -30,7 +42,10 @@ export const RegisterSchema = z.object({
     ),
   password: z
     .string()
-    .max(PASSWORD_MAX_LENGTH, `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`)
+    .max(
+      PASSWORD_MAX_LENGTH,
+      `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`,
+    )
     .superRefine((value, ctx) => {
       for (const rule of PASSWORD_RULES) {
         if (!rule.test(value)) {
@@ -39,6 +54,25 @@ export const RegisterSchema = z.object({
       }
     }),
 });
+
+// Login only checks presence: complexity rules apply when a password is set,
+// and must not reveal anything about what a valid password looks like.
+export const LoginSchema = z.object({
+  username: z.string().trim().toLowerCase().min(1, "Enter your username."),
+  password: z
+    .string()
+    .min(1, "Enter your password.")
+    .max(PASSWORD_MAX_LENGTH, "Enter your password."),
+});
+
+export type LoginFormState =
+  | {
+      errors?: { username?: string[]; password?: string[] };
+      values?: { username: string };
+      // Generic credential failure, shown above the button.
+      message?: string;
+    }
+  | undefined;
 
 export type RegisterFormState =
   | {
