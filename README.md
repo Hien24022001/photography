@@ -22,6 +22,7 @@ Secrets live in `.env.local`, which is gitignored. Never commit real values, and
 | `DATABASE_URL_UNPOOLED` | Neon console, direct connection string (used for migrations) |
 | `UPSTASH_REDIS_REST_URL` | Upstash console, database, REST API |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash console, database, REST API (regular token, not read-only) |
+| `SESSION_IDLE_SECONDS` | Optional. Inactivity timeout for sessions, in seconds (default `1800`, min `5`). Set e.g. `20` locally to test expiry |
 
 The app validates required variables on startup (`src/lib/env.ts`). A missing or malformed variable stops it with an error that names the variable, never its value.
 

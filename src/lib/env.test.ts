@@ -27,4 +27,31 @@ describe("env", () => {
     expect((err as Error).message).toContain("UPSTASH_REDIS_REST_URL");
     expect((err as Error).message).not.toContain("secret-not-a-url");
   });
+
+  describe("SESSION_IDLE_SECONDS", () => {
+    beforeEach(() => {
+      for (const [k, v] of Object.entries(valid)) vi.stubEnv(k, v);
+    });
+
+    it("defaults to 30 minutes when unset", async () => {
+      const { env } = await import("./env");
+      expect(env.SESSION_IDLE_SECONDS).toBe(1800);
+    });
+
+    it("accepts a custom value as a number", async () => {
+      vi.stubEnv("SESSION_IDLE_SECONDS", "20");
+      const { env } = await import("./env");
+      expect(env.SESSION_IDLE_SECONDS).toBe(20);
+    });
+
+    it.each(["0", "4", "-1", "1.5", "abc", "99999999"])(
+      "rejects %s",
+      async (value) => {
+        vi.stubEnv("SESSION_IDLE_SECONDS", value);
+        const err = await import("./env").catch((e: Error) => e);
+        expect(err).toBeInstanceOf(Error);
+        expect((err as Error).message).toContain("SESSION_IDLE_SECONDS");
+      },
+    );
+  });
 });
