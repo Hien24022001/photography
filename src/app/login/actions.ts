@@ -8,6 +8,7 @@ import { users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { LoginSchema, type LoginFormState } from "@/lib/auth/validation";
+import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 
 // Verified against when the username doesn't exist, so "unknown user" costs
 // the same time as "wrong password" and can't be told apart by timing.
@@ -24,6 +25,12 @@ export async function login(
   const values = {
     username: typeof rawUsername === "string" ? rawUsername : "",
   };
+
+  // First, before any validation or password hashing, so floods stay cheap.
+  const limit = await checkRateLimit("login");
+  if (!limit.ok) {
+    return { message: tooManyAttemptsMessage(limit.retryAfterSeconds), values };
+  }
 
   const parsed = LoginSchema.safeParse({
     username: rawUsername,
