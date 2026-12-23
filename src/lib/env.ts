@@ -12,6 +12,10 @@ const schema = z.object({
     .min(5)
     .max(60 * 60 * 24 * 7)
     .default(60 * 30),
+  // Google Cloud service account key (the full JSON, as a single-line string).
+  // Optional at boot so the app runs without Drive; the Drive client throws a
+  // clear error on first use if it is missing or malformed.
+  GOOGLE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
 });
 
 const parsed = schema.safeParse(process.env);

@@ -1,0 +1,24 @@
+// Smoke test: confirms the service account can reach Drive.
+// Usage: npm run drive:check [-- <folderId>]
+import { config } from "dotenv";
+
+config({ path: ".env.local" });
+
+async function main() {
+  const { getDriveClient } = await import("../src/lib/drive/client");
+  const drive = getDriveClient();
+  const folderId = process.argv[2];
+  const res = await drive.files.list({
+    q: folderId ? `'${folderId}' in parents and trashed = false` : "trashed = false",
+    pageSize: 5,
+    fields: "files(id,name,mimeType)",
+  });
+  const files = res.data.files ?? [];
+  console.log(`Drive OK. ${files.length} item(s) visible${folderId ? " in folder" : " to the service account"}:`);
+  for (const f of files) console.log(`  - ${f.name} (${f.mimeType})`);
+}
+
+main().catch((e: Error) => {
+  console.error("Drive check failed:", e.message);
+  process.exit(1);
+});
