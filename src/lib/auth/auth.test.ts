@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { hashPassword, verifyPassword } from "./password";
-import { RegisterSchema } from "./validation";
+import { LoginSchema, RegisterSchema } from "./validation";
 
 describe("password hashing", () => {
   it("verifies the right password and rejects a wrong one", async () => {
@@ -57,5 +57,18 @@ describe("RegisterSchema", () => {
   it("rejects overly long passwords", () => {
     const long = STRONG + "a".repeat(200);
     expect(RegisterSchema.safeParse({ username: "alice", password: long }).success).toBe(false);
+  });
+});
+
+describe("LoginSchema", () => {
+  it("normalizes the username and requires both fields", () => {
+    const ok = LoginSchema.parse({ username: " Alice ", password: "x" });
+    expect(ok.username).toBe("alice");
+    expect(LoginSchema.safeParse({ username: "", password: "x" }).success).toBe(false);
+    expect(LoginSchema.safeParse({ username: "alice", password: "" }).success).toBe(false);
+  });
+
+  it("does not apply password complexity rules at login", () => {
+    expect(LoginSchema.safeParse({ username: "alice", password: "weak" }).success).toBe(true);
   });
 });

@@ -40,6 +40,25 @@ export const RegisterSchema = z.object({
     }),
 });
 
+// Login only checks presence: complexity rules apply when a password is set,
+// and must not reveal anything about what a valid password looks like.
+export const LoginSchema = z.object({
+  username: z.string().trim().toLowerCase().min(1, "Enter your username."),
+  password: z
+    .string()
+    .min(1, "Enter your password.")
+    .max(PASSWORD_MAX_LENGTH, "Enter your password."),
+});
+
+export type LoginFormState =
+  | {
+      errors?: { username?: string[]; password?: string[] };
+      values?: { username: string };
+      // Generic credential failure, shown above the button.
+      message?: string;
+    }
+  | undefined;
+
 export type RegisterFormState =
   | {
       errors?: { username?: string[]; password?: string[] };
