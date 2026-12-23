@@ -3,25 +3,37 @@ import { headers } from "next/headers";
 
 import { redis } from "@/lib/redis";
 
-// Fixed-window limits per client IP. Generous enough for a family sharing a
-// connection, tight enough to make password guessing impractical.
+// Per client IP. Generous enough for a family sharing a connection, tight
+// enough to make password guessing impractical.
 //
-// Fixed (not sliding) on purpose: the counter really resets to zero at `reset`,
-// so the "try again in N minutes" message is true. A sliding window drains
-// gradually, so its `reset` is only the end of the current bucket and the real
-// wait can be longer. The cost is up to 2x the limit across a window boundary.
+// Hitting the limit starts a lockout of a fixed length. It counts down from
+// that length (5 min, 4 min, ...) and never gets extended by retries, and the
+// attempt counter is cleared when it starts so the lockout really ends it.
+// (A plain window would show a wait that depends on where in the clock-aligned
+// window you happened to land, e.g. 4, 5 or 6 minutes.)
+const config = {
+  login: { attempts: 10, window: "10 m", lockoutSeconds: 5 * 60 },
+  // Stricter: a short lockout here would allow dozens of sign-ups an hour.
+  register: { attempts: 5, window: "1 h", lockoutSeconds: 60 * 60 },
+} as const;
+
 const limiters = {
-  login: new Ratelimit({
-    redis,
-    limiter: Ratelimit.fixedWindow(10, "10 m"),
-    prefix: "rl:login",
-  }),
-  register: new Ratelimit({
-    redis,
-    limiter: Ratelimit.fixedWindow(5, "1 h"),
-    prefix: "rl:register",
-  }),
+  login: createLimiter("login"),
+  register: createLimiter("register"),
 };
+
+function createLimiter(kind: keyof typeof config) {
+  return new Ratelimit({
+    redis,
+    limiter: Ratelimit.fixedWindow(config[kind].attempts, config[kind].window),
+    prefix: `rl:${kind}`,
+    // Redis is the only source of truth; no per-instance in-memory blocking.
+    ephemeralCache: false,
+  });
+}
+
+const lockKey = (kind: keyof typeof config, ip: string) =>
+  `rl:lock:${kind}:${ip}`;
 
 export type RateLimitKind = keyof typeof limiters;
 
@@ -43,12 +55,22 @@ export async function checkRateLimit(
   kind: RateLimitKind,
 ): Promise<RateLimitResult> {
   try {
-    const { success, reset } = await limiters[kind].limit(await getClientIp());
+    const ip = await getClientIp();
+    const key = lockKey(kind, ip);
+
+    // Already locked out: report the time left. Does not count or extend.
+    const remaining = await redis.ttl(key);
+    if (remaining > 0) return { ok: false, retryAfterSeconds: remaining };
+
+    const { success } = await limiters[kind].limit(ip);
     if (success) return { ok: true };
-    return {
-      ok: false,
-      retryAfterSeconds: Math.max(1, Math.ceil((reset - Date.now()) / 1000)),
-    };
+
+    // Limit just hit: start the lockout and clear the counter so the user gets
+    // a fresh allowance when it ends instead of being re-blocked immediately.
+    const { lockoutSeconds } = config[kind];
+    await redis.set(key, 1, { ex: lockoutSeconds, nx: true });
+    await limiters[kind].resetUsedTokens(ip);
+    return { ok: false, retryAfterSeconds: lockoutSeconds };
   } catch (err) {
     // Fail open: a Redis outage shouldn't lock every user out of the forms.
     // (Login still needs Redis for the session, so it fails there instead.)
