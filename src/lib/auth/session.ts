@@ -2,10 +2,11 @@ import { randomBytes } from "node:crypto";
 
 import { cookies } from "next/headers";
 
+import { SESSION_COOKIE, SESSION_ID_PATTERN } from "@/lib/auth/constants";
 import { env } from "@/lib/env";
 import { redis } from "@/lib/redis";
 
-export const SESSION_COOKIE = "session";
+export { SESSION_COOKIE };
 
 // Inactivity timeout: the Redis TTL is reset on every session read ("sliding"),
 // so a session dies after this long without a request.
@@ -21,9 +22,6 @@ export type SessionData = {
   /** Epoch milliseconds when the session was created (for the hard cap). */
   createdAt: number;
 };
-
-// 32 random bytes, base64url => 43 chars. Check the shape before touching Redis.
-const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 const redisKey = (id: string) => `session:${id}`;
 

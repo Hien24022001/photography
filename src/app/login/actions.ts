@@ -1,11 +1,17 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import {
+  RETURN_COOKIE,
+  defaultLandingPath,
+  isSafeReturnPath,
+} from "@/lib/auth/return-to";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { LoginSchema, type LoginFormState } from "@/lib/auth/validation";
 import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
@@ -61,7 +67,16 @@ export async function login(
   }
 
   await createSession({ userId: user.id, role: user.role });
-  redirect("/");
+
+  // Back to the private page they were trying to open (set by the proxy),
+  // otherwise to their own area: /gallery for clients, /admin for admins.
+  // Validated again here: cookies are user-controlled input.
+  const cookieStore = await cookies();
+  const returnTo = cookieStore.get(RETURN_COOKIE)?.value;
+  cookieStore.delete(RETURN_COOKIE);
+  redirect(
+    isSafeReturnPath(returnTo) ? returnTo : defaultLandingPath(user.role),
+  );
 }
 
 export async function logout(): Promise<void> {
