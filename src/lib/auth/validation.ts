@@ -81,5 +81,7 @@ export type RegisterFormState =
       values?: { username: string };
       message?: string;
       success?: boolean;
+      // Form-level failure (e.g. rate limited), shown above the button.
+      formError?: string;
     }
   | undefined;

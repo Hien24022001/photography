@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { RegisterSchema, type RegisterFormState } from "@/lib/auth/validation";
+import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 
 export async function register(
   _state: RegisterFormState,
@@ -13,6 +14,15 @@ export async function register(
   const values = {
     username: typeof rawUsername === "string" ? rawUsername : "",
   };
+
+  // First, before any validation or password hashing, so floods stay cheap.
+  const limit = await checkRateLimit("register");
+  if (!limit.ok) {
+    return {
+      formError: tooManyAttemptsMessage(limit.retryAfterSeconds),
+      values,
+    };
+  }
 
   const parsed = RegisterSchema.safeParse({
     username: rawUsername,
