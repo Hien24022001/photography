@@ -14,8 +14,15 @@ async function main() {
     fields: "files(id,name,mimeType)",
   });
   const files = res.data.files ?? [];
+  if (folderId) {
+    const { listFolderImages } = await import("../src/lib/drive/list");
+    const images = await listFolderImages(folderId);
+    console.log(`${images.length} image(s) via listFolderImages:`);
+    for (const i of images) console.log(`  - ${i.name} ${i.width}x${i.height} (${i.id})`);
+    return;
+  }
   console.log(`Drive OK. ${files.length} item(s) visible${folderId ? " in folder" : " to the service account"}:`);
-  for (const f of files) console.log(`  - ${f.name} (${f.mimeType})`);
+  for (const f of files) console.log(`  - ${f.name} (${f.mimeType}) ${f.id}`);
 }
 
 main().catch((e: Error) => {
