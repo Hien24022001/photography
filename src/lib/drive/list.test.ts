@@ -31,14 +31,31 @@ describe("listFolderImages", () => {
       },
     ]);
     expect(await listFolderImages(FOLDER, drive)).toEqual([
-      { id: "a", name: "a.jpg", width: 400, height: 600 },
+      { id: "a", name: "a.jpg", width: 400, height: 600, orientation: "vertical" },
     ]);
+  });
+
+  it("accounts for EXIF rotation when deriving orientation", async () => {
+    const { drive } = fakeDrive([
+      {
+        files: [
+          {
+            id: "a",
+            name: "a.jpg",
+            imageMediaMetadata: { width: 600, height: 400, rotation: 1 },
+          },
+        ],
+      },
+    ]);
+    const [img] = await listFolderImages(FOLDER, drive);
+    // Stored size is unchanged; only orientation reflects the rotation.
+    expect(img).toMatchObject({ width: 600, height: 400, orientation: "vertical" });
   });
 
   it("uses null when Drive has no dimensions yet", async () => {
     const { drive } = fakeDrive([{ files: [{ id: "a", name: "a.jpg" }] }]);
     expect(await listFolderImages(FOLDER, drive)).toEqual([
-      { id: "a", name: "a.jpg", width: null, height: null },
+      { id: "a", name: "a.jpg", width: null, height: null, orientation: "horizontal" },
     ]);
   });
 

@@ -1,6 +1,7 @@
 import type { drive_v3 } from "@googleapis/drive";
 
 import { getDriveClient } from "./client";
+import { getOrientation, type Orientation } from "./orientation";
 
 export type DriveImage = {
   id: string;
@@ -8,6 +9,8 @@ export type DriveImage = {
   /** Pixel size from Drive metadata; null if Drive has not computed it. */
   width: number | null;
   height: number | null;
+  /** Derived from the dimensions (and EXIF rotation); no manual tagging. */
+  orientation: Orientation;
 };
 
 // Drive ids are URL-safe base64-ish. Validating keeps untrusted input out of
@@ -19,7 +22,7 @@ export function assertDriveId(id: string): void {
 }
 
 const FIELDS =
-  "nextPageToken, files(id, name, imageMediaMetadata(width, height))";
+  "nextPageToken, files(id, name, imageMediaMetadata(width, height, rotation))";
 
 /**
  * List the images directly inside a Drive folder (not recursive), sorted by
@@ -45,11 +48,15 @@ export async function listFolderImages(
 
     for (const f of res.data.files ?? []) {
       if (!f.id || !f.name) continue;
+      const meta = f.imageMediaMetadata;
+      const width = meta?.width ?? null;
+      const height = meta?.height ?? null;
       images.push({
         id: f.id,
         name: f.name,
-        width: f.imageMediaMetadata?.width ?? null,
-        height: f.imageMediaMetadata?.height ?? null,
+        width,
+        height,
+        orientation: getOrientation(width, height, meta?.rotation),
       });
     }
     pageToken = res.data.nextPageToken ?? undefined;
