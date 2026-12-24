@@ -114,8 +114,22 @@ describe("openImage", () => {
     );
   });
 
+  it("does not mistake a rate-limit 403 for a missing file", async () => {
+    vi.useFakeTimers();
+    try {
+      const err = { code: 403, errors: [{ reason: "userRateLimitExceeded" }] };
+      const { drive, get } = fakeDrive({ metaError: err });
+      const pending = openImage(ID, "full", drive).catch((e) => e);
+      await vi.runAllTimersAsync();
+      expect(await pending).toBe(err);
+      expect(get).toHaveBeenCalledTimes(3); // retried before giving up
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rethrows other Drive errors", async () => {
-    const boom = { code: 500 };
+    const boom = { code: 400 };
     const { drive } = fakeDrive({ metaError: boom });
     await expect(openImage(ID, "full", drive)).rejects.toBe(boom);
   });

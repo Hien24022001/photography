@@ -1,6 +1,7 @@
 import type { drive_v3 } from "@googleapis/drive";
 
 import { getDriveClient } from "./client";
+import { withRetry } from "./retry";
 import { getOrientation, type Orientation } from "./orientation";
 
 export type DriveImage = {
@@ -38,13 +39,15 @@ export async function listFolderImages(
   let pageToken: string | undefined;
 
   do {
-    const res = await drive.files.list({
-      q: `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`,
-      fields: FIELDS,
-      orderBy: "name",
-      pageSize: 1000,
-      pageToken,
-    });
+    const res = await withRetry(() =>
+      drive.files.list({
+        q: `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`,
+        fields: FIELDS,
+        orderBy: "name",
+        pageSize: 1000,
+        pageToken,
+      }),
+    );
 
     for (const f of res.data.files ?? []) {
       if (!f.id || !f.name) continue;

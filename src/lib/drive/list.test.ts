@@ -79,6 +79,29 @@ describe("listFolderImages", () => {
     expect(q).toContain("mimeType contains 'image/'");
   });
 
+  it("retries a transient Drive error, then returns the listing", async () => {
+    vi.useFakeTimers();
+    try {
+      const { drive, list } = fakeDrive([]);
+      list
+        .mockRejectedValueOnce({ code: 503 })
+        .mockResolvedValueOnce({ data: { files: [{ id: "a", name: "a.jpg" }] } });
+      const pending = listFolderImages(FOLDER, drive);
+      await vi.runAllTimersAsync();
+      expect((await pending).map((i) => i.id)).toEqual(["a"]);
+      expect(list).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not retry a permanent error", async () => {
+    const { drive, list } = fakeDrive([]);
+    list.mockRejectedValue({ code: 404 });
+    await expect(listFolderImages(FOLDER, drive)).rejects.toEqual({ code: 404 });
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
   it("returns an empty list for an empty folder", async () => {
     const { drive } = fakeDrive([{}]);
     expect(await listFolderImages(FOLDER, drive)).toEqual([]);
