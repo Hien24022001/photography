@@ -4,6 +4,7 @@ import type { drive_v3 } from "@googleapis/drive";
 
 import { getDriveClient } from "./client";
 import { assertDriveId } from "./list";
+import { driveStatus, isTransientDriveError, withRetry } from "./retry";
 
 export type ImageSize = "thumb" | "full";
 
@@ -24,10 +25,11 @@ export class ImageNotFoundError extends Error {
   }
 }
 
+// 404, or a 403 that is a real permission problem. A rate-limit 403 is Drive
+// being busy, not the file being gone, so it must not look like "not found".
 function isNotFound(e: unknown) {
-  const code = (e as { code?: unknown; status?: unknown })?.code ??
-    (e as { status?: unknown })?.status;
-  return code === 404 || code === 403;
+  const status = driveStatus(e);
+  return status === 404 || (status === 403 && !isTransientDriveError(e));
 }
 
 /**
@@ -61,10 +63,12 @@ export async function openImage(
 
   let meta: drive_v3.Schema$File;
   try {
-    const res = await drive.files.get({
-      fileId,
-      fields: "mimeType, trashed, thumbnailLink",
-    });
+    const res = await withRetry(() =>
+      drive.files.get({
+        fileId,
+        fields: "mimeType, trashed, thumbnailLink",
+      }),
+    );
     meta = res.data;
   } catch (e) {
     if (isNotFound(e)) throw new ImageNotFoundError();
@@ -90,9 +94,9 @@ export async function openImage(
   }
 
   try {
-    const res = await drive.files.get(
-      { fileId, alt: "media" },
-      { responseType: "stream" },
+    // Retries cover opening the stream; once bytes flow there is no retry.
+    const res = await withRetry(() =>
+      drive.files.get({ fileId, alt: "media" }, { responseType: "stream" }),
     );
     return {
       body: toWebStream(res),
