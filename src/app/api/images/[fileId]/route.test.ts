@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const getCurrentUser = vi.fn();
+const canViewImage = vi.fn();
+const openImage = vi.fn();
+
+class ImageNotFoundError extends Error {}
+
+vi.mock("@/lib/auth/dal", () => ({ getCurrentUser }));
+vi.mock("@/lib/drive/access", () => ({ canViewImage }));
+vi.mock("@/lib/drive/image", () => ({ openImage, ImageNotFoundError }));
+
+const { GET } = await import("./route");
+
+function call(query = "", fileId = "file123456789") {
+  const url = `http://localhost/api/images/${fileId}${query}`;
+  const req = Object.assign(new Request(url), {
+    nextUrl: new URL(url),
+  });
+  return GET(req as never, { params: Promise.resolve({ fileId }) } as never);
+}
+
+const admin = { id: "1", username: "p", role: "admin" };
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  getCurrentUser.mockResolvedValue(admin);
+  canViewImage.mockResolvedValue(true);
+  openImage.mockResolvedValue({
+    body: new Response("img").body,
+    contentType: "image/jpeg",
+    contentLength: "3",
+  });
+});
+
+describe("GET /api/images/:fileId", () => {
+  it("returns 401 for anonymous users without touching Drive", async () => {
+    getCurrentUser.mockResolvedValue(null);
+    const res = await call();
+    expect(res.status).toBe(401);
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 (not 403) when the user may not view the file", async () => {
+    canViewImage.mockResolvedValue(false);
+    const res = await call();
+    expect(res.status).toBe(404);
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown size", async () => {
+    expect((await call("?size=huge")).status).toBe(400);
+  });
+
+  it("defaults to thumb and streams with safe headers", async () => {
+    const res = await call();
+    expect(openImage).toHaveBeenCalledWith("file123456789", "thumb");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("cache-control")).toMatch(/^private/);
+    expect(await res.text()).toBe("img");
+  });
+
+  it("passes size=full through", async () => {
+    await call("?size=full");
+    expect(openImage).toHaveBeenCalledWith("file123456789", "full");
+  });
+
+  it("returns 404 when Drive says not found", async () => {
+    openImage.mockRejectedValue(new ImageNotFoundError());
+    expect((await call()).status).toBe(404);
+  });
+
+  it("returns 502 without leaking Drive error details", async () => {
+    openImage.mockRejectedValue(new Error("secret drive internals"));
+    const res = await call();
+    expect(res.status).toBe(502);
+    expect(await res.text()).not.toContain("secret");
+  });
+});
