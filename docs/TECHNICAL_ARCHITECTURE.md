@@ -52,7 +52,7 @@ Browser (Client) ──> Next.js App (Frontend + API routes) ──> Notificatio
 | Table | Key columns | Purpose |
 | --- | --- | --- |
 | `users` | id, email, password_hash, must_change_password, role (client \| admin) | Auth + role |
-| `folder_mappings` | id, user_id, drive_folder_id, folder_path | Which Google Drive folder(s) a user can see |
+| `folder_mappings` | id, user_id, drive_folder_id, folder_name | Which Google Drive folder(s) a user can see |
 | `favorites` | id, user_id, drive_file_id, created_at | Workbook selections, keyed directly to the Drive file |
 | `comments` | id, drive_file_id, user_id, body, created_at | Feedback on an (edited) image |
 | `packages` | id, user_id, workbook_limit | Optional selection cap per client |

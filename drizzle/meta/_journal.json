@@ -15,6 +15,13 @@
       "when": 1798209323188,
       "tag": "0001_email_and_forced_password_change",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798212112341,
+      "tag": "0002_folder_mappings",
+      "breakpoints": true
     }
   ]
 }
