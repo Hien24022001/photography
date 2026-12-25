@@ -13,13 +13,13 @@ import { redis } from "@/lib/redis";
 // window you happened to land, e.g. 4, 5 or 6 minutes.)
 const config = {
   login: { attempts: 10, window: "10 m", lockoutSeconds: 5 * 60 },
-  // Stricter: a short lockout here would allow dozens of sign-ups an hour.
-  register: { attempts: 5, window: "1 h", lockoutSeconds: 60 * 60 },
+  // Guessing the current password from a live session.
+  password: { attempts: 10, window: "10 m", lockoutSeconds: 5 * 60 },
 } as const;
 
 const limiters = {
   login: createLimiter("login"),
-  register: createLimiter("register"),
+  password: createLimiter("password"),
 };
 
 function createLimiter(kind: keyof typeof config) {

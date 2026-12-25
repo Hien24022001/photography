@@ -16,7 +16,12 @@ export const getCurrentUser = cache(async () => {
   if (!session) return null;
 
   const [user] = await db
-    .select({ id: users.id, username: users.username, role: users.role })
+    .select({
+      id: users.id,
+      email: users.email,
+      role: users.role,
+      mustChangePassword: users.mustChangePassword,
+    })
     .from(users)
     .where(eq(users.id, session.userId))
     .limit(1);

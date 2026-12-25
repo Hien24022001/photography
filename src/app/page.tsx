@@ -14,8 +14,6 @@ import { logout } from "./login/actions";
 
 const primaryBtn =
   "inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/40";
-const ghostBtn =
-  "inline-flex h-12 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white/70 px-6 text-sm font-semibold text-slate-800 backdrop-blur transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100 dark:hover:border-slate-500";
 
 const features = [
   {
@@ -77,12 +75,6 @@ async function NavActions() {
           >
             Sign in
           </Link>
-          <Link
-            href="/register"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
-          >
-            Get started
-          </Link>
         </>
       )}
     </nav>
@@ -103,7 +95,7 @@ async function HeroCopy() {
           <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
             Welcome back,{" "}
             <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
-              {user.username}
+              {user.email}
             </span>
           </h1>
           <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
@@ -124,10 +116,7 @@ async function HeroCopy() {
             the finished edits — all in one private place.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/register" className={primaryBtn}>
-              Create your account
-            </Link>
-            <Link href="/login" className={ghostBtn}>
+            <Link href="/login" className={primaryBtn}>
               Sign in
             </Link>
           </div>

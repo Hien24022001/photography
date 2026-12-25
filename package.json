@@ -14,6 +14,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "redis:check": "tsx scripts/redis-check.ts",
     "drive:check": "tsx scripts/drive-check.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
     "test": "vitest run"
   },
   "dependencies": {

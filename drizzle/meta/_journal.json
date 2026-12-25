@@ -8,6 +8,13 @@
       "when": 1797950434346,
       "tag": "0000_users",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798209323188,
+      "tag": "0001_email_and_forced_password_change",
+      "breakpoints": true
     }
   ]
 }

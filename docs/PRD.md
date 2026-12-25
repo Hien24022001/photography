@@ -17,15 +17,15 @@ Give photographers a single, permission-aware place to deliver galleries to clie
 
 | Role | Who | Needs |
 | --- | --- | --- |
-| Client / Subject | The couple, family or individual photographed; registers and logs in to view only their own shoot's folder(s) | Simple login, fast browsing, easy favoriting, clear before/after comparison |
+| Client / Subject | The couple, family or individual photographed; logs in to view only their own shoot's folder(s) | Simple login, fast browsing, easy favoriting, clear before/after comparison |
 | Photographer / Admin | Owns the Google Drive account and edits photos locally | Manage client accounts and folder permissions, upload edits, read client feedback |
 
 ## 3. Success Metrics
 
 | Metric | Target |
 | --- | --- |
-| Client activation rate (registered clients who log in and view a gallery) | > 90% within 1 week of invite |
-| Time from invite to first Workbook selection | < 3 days median |
+| Client activation rate (clients who log in and view a gallery) | > 90% within 1 week of account creation |
+| Time from account creation to first Workbook selection | < 3 days median |
 | % of shoots delivered without an out-of-band email/text exchange | > 80% |
 | Edited-photo feedback turnaround (client comment → photographer response) | < 48 hours |
 | Gallery load time for a 200-photo folder | < 3 seconds |
@@ -35,7 +35,7 @@ Give photographers a single, permission-aware place to deliver galleries to clie
 
 **Journey A — Client views and selects favorites**
 
-1. Client receives an invite, registers with username/password, logs in.
+1. Client receives their login email (temporary password), logs in and is made to choose their own password.
 2. Lands on homepage, sees only the folder(s) they have permission for (e.g. "Couple").
 3. Browses the **All** tab; vertical and horizontal images render at their fixed sizes.
 4. Clicks the heart icon on favorites; they appear in the **Workbook** tab.
@@ -52,7 +52,7 @@ Give photographers a single, permission-aware place to deliver galleries to clie
 
 **Journey C — Photographer onboards a new client/shoot**
 
-1. Photographer creates a client account (or sends a registration invite).
+1. Photographer creates a client account with a generated temporary password and emails it to the client.
 2. Photographer maps the client to a specific Google Drive folder (grants folder-level permission).
 3. Photographer uploads/organizes the shoot's photos in that Google Drive folder.
 4. Client is notified and begins Journey A.
@@ -61,7 +61,7 @@ Give photographers a single, permission-aware place to deliver galleries to clie
 
 **5.1 Authentication**
 
-- Register with username + password (password hashed/salted, min length + complexity rule).
+- No self-registration: the photographer creates client accounts with a generated temporary password. On first login the client must replace it (password hashed/salted, min length + complexity rule).
 - Login / logout; session expires after inactivity.
 - Password reset flow (email-based) — recommended even though not in the original stories.
 

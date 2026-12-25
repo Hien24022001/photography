@@ -13,10 +13,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { requireAdmin, requireUser } from "./guards";
+import { requireAdmin, requireSignedIn, requireUser } from "./guards";
 
-const client = { id: "u1", username: "alice", role: "client" };
-const admin = { id: "u2", username: "boss", role: "admin" };
+const client = { id: "u1", email: "alice@example.com", role: "client", mustChangePassword: false };
+const admin = { id: "u2", email: "boss", role: "admin", mustChangePassword: false };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -29,6 +29,30 @@ describe("requireUser", () => {
   it("sends anonymous visitors (or expired sessions) to /login", async () => {
     getCurrentUser.mockResolvedValue(null);
     await expect(requireUser()).rejects.toThrow("REDIRECT:/login");
+  });
+});
+
+describe("forced password change", () => {
+  const pending = { ...client, mustChangePassword: true };
+
+  it("sends users with a temporary password to /change-password", async () => {
+    getCurrentUser.mockResolvedValue(pending);
+    await expect(requireUser()).rejects.toThrow("REDIRECT:/change-password");
+  });
+
+  it("blocks admins with a temporary password from admin pages too", async () => {
+    getCurrentUser.mockResolvedValue({ ...admin, mustChangePassword: true });
+    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/change-password");
+  });
+
+  it("lets requireSignedIn through so the change page can load", async () => {
+    getCurrentUser.mockResolvedValue(pending);
+    expect(await requireSignedIn()).toEqual(pending);
+  });
+
+  it("still sends anonymous visitors to /login", async () => {
+    getCurrentUser.mockResolvedValue(null);
+    await expect(requireSignedIn()).rejects.toThrow("REDIRECT:/login");
   });
 });
 

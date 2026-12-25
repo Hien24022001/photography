@@ -59,10 +59,10 @@ describe("getClientIp", () => {
 });
 
 describe("limiter configuration", () => {
-  it("allows 10 logins per 10 minutes and 5 registrations per hour", () => {
+  it("allows 10 logins and 10 password changes per 10 minutes", () => {
     expect(created.map((c) => c.window)).toEqual([
       [10, "10 m"],
-      [5, "1 h"],
+      [10, "10 m"],
     ]);
   });
 
@@ -97,11 +97,11 @@ describe("checkRateLimit", () => {
     expect(resetUsedTokens).toHaveBeenCalledWith(IP);
   });
 
-  it("uses a stricter 1 hour lockout for register", async () => {
+  it("uses a 5 minute lockout for password changes", async () => {
     limit.mockResolvedValue({ success: false });
-    expect(await checkRateLimit("register")).toEqual({
+    expect(await checkRateLimit("password")).toEqual({
       ok: false,
-      retryAfterSeconds: 3600,
+      retryAfterSeconds: 300,
     });
   });
 
@@ -121,7 +121,7 @@ describe("checkRateLimit", () => {
     );
     limit.mockResolvedValue({ success: true });
     expect((await checkRateLimit("login")).ok).toBe(false);
-    expect((await checkRateLimit("register")).ok).toBe(true);
+    expect((await checkRateLimit("password")).ok).toBe(true);
   });
 
   it("fails open when Redis is unavailable", async () => {
