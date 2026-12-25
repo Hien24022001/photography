@@ -20,7 +20,7 @@ function call(query = "", fileId = "file123456789") {
   return GET(req as never, { params: Promise.resolve({ fileId }) } as never);
 }
 
-const admin = { id: "1", username: "p", role: "admin" };
+const admin = { id: "1", email: "p", role: "admin", mustChangePassword: false };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -38,6 +38,13 @@ describe("GET /api/images/:fileId", () => {
     getCurrentUser.mockResolvedValue(null);
     const res = await call();
     expect(res.status).toBe(401);
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 while a password change is pending", async () => {
+    getCurrentUser.mockResolvedValue({ ...admin, mustChangePassword: true });
+    const res = await call();
+    expect(res.status).toBe(403);
     expect(openImage).not.toHaveBeenCalled();
   });
 

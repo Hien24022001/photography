@@ -35,14 +35,14 @@ Done when: an empty app deploys to staging with a working database and CI.
 
 ## F0002: Authentication
 
-Done when: a user can register, log in, log out and reset a password; protected routes reject anonymous visitors.
+Done when: a client account (created by the photographer) can log in, replace its temporary password, log out and reset a password; protected routes reject anonymous visitors.
 
-- US12351: As a client, I want to register with a username and password so that I can access my gallery.
+- US12351: As a client, I want to log in with the email and temporary password the photographer gave me and be made to choose my own password so that I can access my gallery securely.
 - US12352: As a client, I want my password stored hashed with a minimum length/complexity rule so that my account is secure.
 - US12353: As a user, I want to log in and log out so that I control my session.
 - US12354: As a user, I want my session to expire after inactivity so that a shared device stays safe.
 - US12355: As a user, I want to reset a forgotten password by email so that I'm not locked out.
-- US12356: As the system, I want login and register rate-limited per IP so that brute force is harder.
+- US12356: As the system, I want login and change-password rate-limited per IP so that brute force is harder.
 - US12357: As the system, I want middleware to block unauthenticated access to `/gallery` and `/admin` so that private pages stay private.
 
 ## F0003: Google Drive integration
@@ -60,7 +60,7 @@ Done when: the server can list a folder and stream an image from Drive, with not
 
 Done when: the photographer can onboard a client and that client sees only their mapped folder(s), enforced on every request.
 
-- US12364: As the photographer, I want to create a client account or send a registration invite so that I can onboard a client.
+- US12364: As the photographer, I want to create a client account with a generated temporary password and email it to the client so that I can onboard a client.
 - US12365: As the photographer, I want to map a client to one or more Drive folders so that they see only their shoot.
 - US12366: As the photographer, I want to edit or revoke a mapping so that access can change after delivery.
 - US12367: As the system, I want every gallery and image request to re-check the user's mapping server-side so that no client can reach another client's photos.

@@ -5,6 +5,7 @@ import { AuthShell, footerLinkClass, submitClass } from "@/components/auth/ui";
 import { requireAdmin } from "@/lib/auth/guards";
 
 import { logout } from "../login/actions";
+import { ClientTools } from "./client-tools";
 
 export const metadata = { title: "Admin" };
 
@@ -13,14 +14,15 @@ async function AdminContent() {
   return (
     <AuthShell
       title="Admin"
-      subtitle={`Signed in as ${user.username}. Client management will appear here.`}
+      subtitle={`Signed in as ${user.email}. Onboard a client below.`}
       footer={
         <Link href="/" className={footerLinkClass}>
           Back to home
         </Link>
       }
     >
-      <form action={logout}>
+      <ClientTools />
+      <form action={logout} className="mt-8">
         <button type="submit" className={submitClass}>
           Sign out
         </button>

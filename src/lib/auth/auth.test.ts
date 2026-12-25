@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { hashPassword, verifyPassword } from "./password";
-import { LoginSchema, RegisterSchema } from "./validation";
+import {
+  ChangePasswordSchema,
+  EmailSchema,
+  LoginSchema,
+  PasswordSchema,
+} from "./validation";
 
 describe("password hashing", () => {
   it("verifies the right password and rejects a wrong one", async () => {
@@ -22,27 +27,21 @@ describe("password hashing", () => {
 
 const STRONG = "Str0ng!Passw0rd";
 
-describe("RegisterSchema", () => {
-  it("normalizes the username", () => {
-    const r = RegisterSchema.parse({
-      username: "  Alice_1 ",
-      password: STRONG,
-    });
-    expect(r.username).toBe("alice_1");
+describe("EmailSchema", () => {
+  it("normalizes the email", () => {
+    expect(EmailSchema.parse("  Alice@Example.com ")).toBe("alice@example.com");
   });
 
-  it("rejects bad usernames", () => {
-    for (const username of ["a", "bad name", "x".repeat(33)]) {
-      expect(
-        RegisterSchema.safeParse({ username, password: STRONG }).success,
-      ).toBe(false);
+  it("rejects bad emails", () => {
+    for (const email of ["a", "bad name@x.com", "alice", "a@b"]) {
+      expect(EmailSchema.safeParse(email).success).toBe(false);
     }
   });
+});
 
+describe("PasswordSchema", () => {
   it("accepts a password meeting every rule", () => {
-    expect(
-      RegisterSchema.safeParse({ username: "alice", password: STRONG }).success,
-    ).toBe(true);
+    expect(PasswordSchema.safeParse(STRONG).success).toBe(true);
   });
 
   it.each([
@@ -52,41 +51,75 @@ describe("RegisterSchema", () => {
     ["no number", "Abcdefghij!!"],
     ["no special character", "Abcdefghij12"],
   ])("rejects a password with %s", (_name, password) => {
-    expect(
-      RegisterSchema.safeParse({ username: "alice", password }).success,
-    ).toBe(false);
+    expect(PasswordSchema.safeParse(password).success).toBe(false);
   });
 
   it("reports every failing rule at once", () => {
-    const r = RegisterSchema.safeParse({ username: "alice", password: "abc" });
+    const r = PasswordSchema.safeParse("abc");
     expect(r.success).toBe(false);
-    if (!r.success)
-      expect(r.error.flatten().fieldErrors.password).toHaveLength(4);
+    if (!r.success) expect(r.error.issues).toHaveLength(4);
   });
 
   it("rejects overly long passwords", () => {
-    const long = STRONG + "a".repeat(200);
+    expect(PasswordSchema.safeParse(STRONG + "a".repeat(200)).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("ChangePasswordSchema", () => {
+  const ok = {
+    currentPassword: "Temp0rary!Pass",
+    newPassword: STRONG,
+    confirmPassword: STRONG,
+  };
+
+  it("accepts a valid change", () => {
+    expect(ChangePasswordSchema.safeParse(ok).success).toBe(true);
+  });
+
+  it("requires the confirmation to match", () => {
+    const r = ChangePasswordSchema.safeParse({ ...ok, confirmPassword: "x" });
+    expect(r.success).toBe(false);
+    if (!r.success)
+      expect(r.error.flatten().fieldErrors.confirmPassword).toBeDefined();
+  });
+
+  it("requires a different password from the current one", () => {
+    const r = ChangePasswordSchema.safeParse({
+      currentPassword: STRONG,
+      newPassword: STRONG,
+      confirmPassword: STRONG,
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it("applies the complexity rules to the new password", () => {
     expect(
-      RegisterSchema.safeParse({ username: "alice", password: long }).success,
+      ChangePasswordSchema.safeParse({
+        ...ok,
+        newPassword: "weak",
+        confirmPassword: "weak",
+      }).success,
     ).toBe(false);
   });
 });
 
 describe("LoginSchema", () => {
-  it("normalizes the username and requires both fields", () => {
-    const ok = LoginSchema.parse({ username: " Alice ", password: "x" });
-    expect(ok.username).toBe("alice");
-    expect(LoginSchema.safeParse({ username: "", password: "x" }).success).toBe(
+  it("normalizes the email and requires both fields", () => {
+    const ok = LoginSchema.parse({ email: " Alice ", password: "x" });
+    expect(ok.email).toBe("alice");
+    expect(LoginSchema.safeParse({ email: "", password: "x" }).success).toBe(
       false,
     );
     expect(
-      LoginSchema.safeParse({ username: "alice", password: "" }).success,
+      LoginSchema.safeParse({ email: "alice@example.com", password: "" }).success,
     ).toBe(false);
   });
 
   it("does not apply password complexity rules at login", () => {
     expect(
-      LoginSchema.safeParse({ username: "alice", password: "weak" }).success,
+      LoginSchema.safeParse({ email: "alice@example.com", password: "weak" }).success,
     ).toBe(true);
   });
 });

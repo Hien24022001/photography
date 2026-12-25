@@ -15,7 +15,7 @@ async function GalleryContent() {
   return (
     <AuthShell
       title="Your gallery"
-      subtitle={`Signed in as ${user.username}. Your photos will appear here soon.`}
+      subtitle={`Signed in as ${user.email}. Your photos will appear here soon.`}
       footer={
         <Link href="/" className={footerLinkClass}>
           Back to home

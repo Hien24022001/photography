@@ -8,6 +8,14 @@ import { getCurrentUser } from "./dal";
  * cookie exists, so this is what actually keeps anonymous visitors out.
  */
 export async function requireUser() {
+  const user = await requireSignedIn();
+  // Accounts with a generated password can't do anything until they replace it.
+  if (user.mustChangePassword) redirect("/change-password");
+  return user;
+}
+
+/** Signed in, whether or not a password change is still pending. */
+export async function requireSignedIn() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;

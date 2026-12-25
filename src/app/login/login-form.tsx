@@ -22,7 +22,7 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   const [showPassword, setShowPassword] = useState(false);
 
-  const usernameErrors = state?.errors?.username;
+  const emailErrors = state?.errors?.email;
   const passwordErrors = state?.errors?.password;
 
   return (
@@ -37,30 +37,30 @@ export function LoginForm() {
       )}
 
       <div>
-        <label htmlFor="username" className={labelClass}>
-          Username
+        <label htmlFor="email" className={labelClass}>
+          Email
         </label>
         <div className="relative">
           <input
-            id="username"
-            name="username"
-            type="text"
-            autoComplete="username"
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
             required
-            placeholder="Your username"
+            placeholder="you@example.com"
             // Re-filled from the server response, since React resets the form.
-            defaultValue={state?.values?.username ?? ""}
-            aria-invalid={!!usernameErrors}
-            aria-describedby={usernameErrors ? "username-errors" : undefined}
-            className={`peer ${inputBase} ${usernameErrors ? errBorder : okBorder}`}
+            defaultValue={state?.values?.email ?? ""}
+            aria-invalid={!!emailErrors}
+            aria-describedby={emailErrors ? "email-errors" : undefined}
+            className={`peer ${inputBase} ${emailErrors ? errBorder : okBorder}`}
           />
           <span className={leadingIcon}>
             <UserIcon />
           </span>
         </div>
-        <FieldErrors id="username-errors" errors={usernameErrors} />
+        <FieldErrors id="email-errors" errors={emailErrors} />
       </div>
 
       <div>

@@ -14,6 +14,7 @@ export async function GET(
 ) {
   const user = await getCurrentUser();
   if (!user) return plain(401, "Unauthorized");
+  if (user.mustChangePassword) return plain(403, "Password change required");
 
   const { fileId } = await ctx.params;
   const sizeParam = request.nextUrl.searchParams.get("size") ?? "thumb";

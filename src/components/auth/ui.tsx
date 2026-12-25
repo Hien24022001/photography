@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// Shared building blocks for the auth pages (register, login).
+// Shared building blocks for the auth pages (login, change-password).
 // No hooks here, so these work in both server and client components.
 
 const iconProps = {
@@ -130,9 +130,9 @@ export function AuthShell({
         </div>
 
         {footer && (
-          <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
             {footer}
-          </p>
+          </div>
         )}
       </div>
     </main>

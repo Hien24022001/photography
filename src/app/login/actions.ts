@@ -16,20 +16,20 @@ import { createSession, deleteSession } from "@/lib/auth/session";
 import { LoginSchema, type LoginFormState } from "@/lib/auth/validation";
 import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 
-// Verified against when the username doesn't exist, so "unknown user" costs
+// Verified against when the email doesn't exist, so "unknown user" costs
 // the same time as "wrong password" and can't be told apart by timing.
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword("not-a-real-password"));
 
-const INVALID = "Incorrect username or password.";
+const INVALID = "Incorrect email or password.";
 
 export async function login(
   _state: LoginFormState,
   formData: FormData,
 ): Promise<LoginFormState> {
-  const rawUsername = formData.get("username");
+  const rawEmail = formData.get("email");
   const values = {
-    username: typeof rawUsername === "string" ? rawUsername : "",
+    email: typeof rawEmail === "string" ? rawEmail : "",
   };
 
   // First, before any validation or password hashing, so floods stay cheap.
@@ -39,22 +39,23 @@ export async function login(
   }
 
   const parsed = LoginSchema.safeParse({
-    username: rawUsername,
+    email: rawEmail,
     password: formData.get("password"),
   });
   if (!parsed.success) {
     return { errors: parsed.error.flatten().fieldErrors, values };
   }
 
-  const { username, password } = parsed.data;
+  const { email, password } = parsed.data;
   const [user] = await db
     .select({
       id: users.id,
       role: users.role,
+      mustChangePassword: users.mustChangePassword,
       passwordHash: users.passwordHash,
     })
     .from(users)
-    .where(eq(users.username, username))
+    .where(eq(users.email, email))
     .limit(1);
 
   const valid = await verifyPassword(
@@ -62,11 +63,14 @@ export async function login(
     user?.passwordHash ?? (await getDummyHash()),
   );
   if (!user || !valid) {
-    // Same message either way: don't reveal which usernames exist.
+    // Same message either way: don't reveal which emails exist.
     return { message: INVALID, values };
   }
 
   await createSession({ userId: user.id, role: user.role });
+
+  // First login with a generated password: choose a new one before anything else.
+  if (user.mustChangePassword) redirect("/change-password");
 
   // Back to the private page they were trying to open (set by the proxy),
   // otherwise to their own area: /gallery for clients, /admin for admins.

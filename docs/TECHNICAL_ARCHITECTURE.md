@@ -34,13 +34,13 @@ Browser (Client) ──> Next.js App (Frontend + API routes) ──> Notificatio
 - **Rendering**: Server Components for the initial gallery load (fetch happens server-side, so Google Drive tokens never reach the browser); Client Components for interactive bits (heart/favorite toggle, before/after slider, comment box).
 - **Styling**: Tailwind CSS + a small component library (buttons, tabs, modal) for consistency across All/Workbook/Edited.
 - **State management**: Server state via React Query (or Next.js's built-in fetch caching) for gallery/image data; local component state for UI-only interactions (slider position, modal open/close). No global client store needed at this scale.
-- **Key pages/routes**: `/login`, `/register`, `/gallery` (tabs: All, Workbook, Edited), `/admin` (photographer dashboard).
+- **Key pages/routes**: `/login`, `/change-password`, `/gallery` (tabs: All, Workbook, Edited), `/admin` (photographer dashboard).
 - **Image handling**: responsive `<Image>` components sized per the vertical/horizontal type; thumbnails for the grid, full-resolution lazy-loaded on open.
 
 ## 4. Backend
 
 - **Runtime**: Node.js, exposed as Next.js API routes (Route Handlers) — no separate backend service to deploy for v1.
-- **Core endpoints**: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/gallery/:folderId?tab=all|workbook|edited`, `POST /api/favorites/:imageId`, `POST /api/comments`, `GET /api/admin/clients`.
+- **Core endpoints**: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/gallery/:folderId?tab=all|workbook|edited`, `POST /api/favorites/:imageId`, `POST /api/comments`, `GET /api/admin/clients`.
 - **Google Drive client**: a thin server-side wrapper around the Drive API, authenticated via a Google Cloud service account (with domain-wide delegation if the Drive lives in a Workspace account) so the app's own service identity reads Google Drive — clients never need a Google account.
 - **No background worker**: `GET /api/gallery/:folderId?tab=all|workbook|edited` lists the mapped folder (and its `edited` subfolder, for the Edited tab) directly via the Drive API on each request, matching edited files to originals by filename. A short-TTL Redis cache (e.g. 2–5 min) sits in front of the Drive `files.list` call so repeat views in that window don't re-hit the API.
 - **New-edit notification**: since there's no background job watching for new uploads, the photographer triggers the "edits are ready" client notification manually (e.g. a button in the admin dashboard) after uploading to the `edited` subfolder, rather than it firing automatically off a detected file change.
@@ -51,7 +51,7 @@ Browser (Client) ──> Next.js App (Frontend + API routes) ──> Notificatio
 
 | Table | Key columns | Purpose |
 | --- | --- | --- |
-| `users` | id, username, password_hash, role (client \| admin) | Auth + role |
+| `users` | id, email, password_hash, must_change_password, role (client \| admin) | Auth + role |
 | `folder_mappings` | id, user_id, drive_folder_id, folder_path | Which Google Drive folder(s) a user can see |
 | `favorites` | id, user_id, drive_file_id, created_at | Workbook selections, keyed directly to the Drive file |
 | `comments` | id, drive_file_id, user_id, body, created_at | Feedback on an (edited) image |
@@ -75,7 +75,7 @@ There is no `images` table: orientation, filename and which tab (all/edited) a p
 - **Sessions**: JWT or encrypted session cookie (httpOnly, secure, sameSite) issued on login; session validated on every API request via Next.js middleware.
 - **Roles**: `client` (sees only their mapped folders) and `admin`/photographer (manages users, folder mappings, views all).
 - **Authorization check**: every `/api/gallery/*`, `/api/favorites/*` and `/api/comments/*` call re-verifies the requesting user's `folder_mappings` against the folder/image being requested — never trusts a folder ID passed from the client alone.
-- **Rate limiting**: login and register endpoints rate-limited per IP to reduce brute-force risk.
+- **Rate limiting**: login and change-password endpoints rate-limited per IP to reduce brute-force risk.
 
 ## 8. Infrastructure & Deployment
 

@@ -16,6 +16,11 @@ const schema = z.object({
   // Optional at boot so the app runs without Drive; the Drive client throws a
   // clear error on first use if it is missing or malformed.
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
+  // Transactional email (Resend). Both optional: without them the admin page
+  // falls back to a "compose in your mail app" link.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  // Verified sender, e.g. "Studio Name <hello@yourdomain.com>".
+  EMAIL_FROM: z.string().min(1).optional(),
 });
 
 const parsed = schema.safeParse(process.env);

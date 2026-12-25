@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AuthShell, footerLinkClass } from "@/components/auth/ui";
+import { AuthShell } from "@/components/auth/ui";
 import { defaultLandingPath } from "@/lib/auth/return-to";
 import { getSession } from "@/lib/auth/session";
 
@@ -23,14 +22,7 @@ export default function LoginPage() {
     <AuthShell
       title="Welcome back"
       subtitle="Sign in to view your gallery."
-      footer={
-        <>
-          New here?{" "}
-          <Link href="/register" className={footerLinkClass}>
-            Create an account
-          </Link>
-        </>
-      }
+      footer="Accounts are created by your photographer. Check your email for your login details."
     >
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
