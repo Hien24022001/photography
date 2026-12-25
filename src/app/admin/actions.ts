@@ -128,3 +128,15 @@ export async function mapFolder(
   revalidatePath("/admin");
   return { mapped: folder.name };
 }
+
+const MappingId = z.string().uuid();
+
+/** Photographer revokes one folder from a client. Takes effect on their next request. */
+export async function unmapFolder(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = MappingId.safeParse(formData.get("mappingId"));
+  if (!id.success) return;
+
+  await db.delete(folderMappings).where(eq(folderMappings.id, id.data));
+  revalidatePath("/admin");
+}
