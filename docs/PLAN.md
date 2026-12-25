@@ -62,7 +62,7 @@ Done when: the photographer can onboard a client and that client sees only their
 
 - US12364: As the photographer, I want to create a client account with a generated temporary password and email it to the client so that I can onboard a client.
 - US12365: As the photographer, I want to map a client to one or more Drive folders so that they see only their shoot.
-- US12366: As the photographer, I want to edit or revoke a mapping so that access can change after delivery.
+- US12366: As the photographer, I want to revoke a mapping so that access can end after delivery (to change a folder, remove it and add the new one).
 - US12367: As the system, I want every gallery and image request to re-check the user's mapping server-side so that no client can reach another client's photos.
 - US12368: As a client, I want image URLs to be unguessable and time-limited so that links can't be shared or enumerated.
 

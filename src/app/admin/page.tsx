@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { logout } from "../login/actions";
 import { ClientTools } from "./client-tools";
 import { FolderForm } from "./folder-form";
+import { FolderRow } from "./folder-row";
 
 export const metadata = { title: "Admin" };
 
@@ -57,7 +58,12 @@ async function ClientList() {
             ) : (
               <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
                 {folders.map((f) => (
-                  <li key={f.id}>📁 {f.name}</li>
+                  <FolderRow
+                    key={f.id}
+                    mappingId={f.id}
+                    name={f.name}
+                    clientEmail={c.email}
+                  />
                 ))}
               </ul>
             )}
