@@ -60,7 +60,7 @@ export function FavoriteButton({
         aria-label={`Favorite ${name}`}
         aria-pressed={on}
         onClick={toggle}
-        className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-slate-950/45 text-white transition hover:bg-slate-950/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:text-rose-500 aria-pressed:bg-white/90 aria-pressed:hover:bg-white"
+        className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-slate-950/45 text-white shadow-md shadow-slate-950/40 transition hover:bg-slate-950/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:text-rose-500 aria-pressed:bg-white/90 aria-pressed:hover:bg-white"
       >
         <svg
           aria-hidden
