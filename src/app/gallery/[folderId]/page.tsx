@@ -8,7 +8,9 @@ import { canViewFolder, getMappedFolders } from "@/lib/drive/access";
 import { listFolderImagesCached } from "@/lib/drive/cache";
 import { assertDriveId } from "@/lib/drive/list";
 import { signedImagePath } from "@/lib/drive/signed-url";
+import { getFavoriteIds } from "@/lib/favorites/store";
 
+import { FavoriteButton } from "../favorite-button";
 import { Masonry } from "../masonry";
 import { PageTransition, Skeleton } from "../motion";
 import { PhotoButton, PhotoViewer } from "../photo-viewer";
@@ -44,9 +46,11 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   }
   if (!(await canViewFolder(user, folderId))) notFound();
 
-  const [folders, images] = await Promise.all([
+  const [folders, images, favoriteIds] = await Promise.all([
     getMappedFolders(user.id),
     listFolderImagesCached(folderId),
+    // Only clients have favorites; the photographer sees no hearts.
+    user.role === "client" ? getFavoriteIds(user.id) : null,
   ]);
   const name = folders.find((f) => f.id === folderId)?.name ?? "Gallery";
 
@@ -102,7 +106,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
                 key: photo.id,
                 orientation: photo.orientation,
                 content: (
-                  <div className="h-full w-full bg-white p-1 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
+                  <div className="relative h-full w-full bg-white p-1 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
                     <PhotoButton index={i} label={photo.name}>
                       {/* A plain img: the signed URL needs this browser's
                           session cookie, which the next/image optimizer would
@@ -116,6 +120,13 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
                         className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
                       />
                     </PhotoButton>
+                    {favoriteIds && (
+                      <FavoriteButton
+                        fileId={photo.id}
+                        name={photo.name}
+                        saved={favoriteIds.has(photo.id)}
+                      />
+                    )}
                   </div>
                 ),
               }))}
