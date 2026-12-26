@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { folderMappings } from "@/db/schema";
@@ -17,6 +17,18 @@ export async function getMappedFolderIds(userId: string): Promise<string[]> {
     .from(folderMappings)
     .where(eq(folderMappings.userId, userId));
   return rows.map((r) => r.id);
+}
+
+/**
+ * The user's own mapped folders, for listing on their gallery. Names are the
+ * ones saved when the folder was mapped, so no Drive call is needed.
+ */
+export async function getMappedFolders(userId: string) {
+  return db
+    .select({ id: folderMappings.driveFolderId, name: folderMappings.folderName })
+    .from(folderMappings)
+    .where(eq(folderMappings.userId, userId))
+    .orderBy(asc(folderMappings.folderName));
 }
 
 /**
