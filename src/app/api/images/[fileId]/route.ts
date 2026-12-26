@@ -22,8 +22,17 @@ export async function GET(
     return plain(400, "Invalid size");
   }
 
-  // Same 404 as a missing file, so ids can't be probed for existence.
-  if (!(await canViewImage(user, fileId))) return plain(404, "Not found");
+  // Re-checked on every request against the current mappings. Same 404 as a
+  // missing file, so ids can't be probed for existence.
+  let allowed: boolean;
+  try {
+    allowed = await canViewImage(user, fileId);
+  } catch (e) {
+    // Couldn't verify (e.g. Drive is down): fail closed, and say nothing more.
+    console.error("Image access check failed:", e);
+    return plain(502, "Image unavailable");
+  }
+  if (!allowed) return plain(404, "Not found");
 
   try {
     const image = await openImage(fileId, sizeParam);
@@ -31,9 +40,12 @@ export async function GET(
       "Content-Type": image.contentType,
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
-      // Per-user content: never store in shared caches. A short private cache
-      // keeps scrolling and re-opening snappy without re-hitting Drive.
-      "Cache-Control": "private, max-age=300",
+      // Never cached, even by the browser: a saved copy would be shown again
+      // without asking us, so after a logout (or a revoked mapping) the next
+      // person on that browser could still see the image. Every view must
+      // pass the access check above.
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
     });
     if (image.contentLength) headers.set("Content-Length", image.contentLength);
     return new Response(image.body, { headers });
