@@ -13,7 +13,14 @@ import { PageTransition, Skeleton } from "../motion";
 
 export const metadata = { title: "All photos" };
 
-const gridClass = "mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4";
+const gridClass = "mt-6 flex flex-wrap justify-center gap-4";
+
+// One fixed frame per orientation. All share a height, so rows stay even, and
+// the width comes from the frame, not the file: nothing moves as photos load.
+const frameClass = {
+  horizontal: "aspect-[3/2] h-36 sm:h-60",
+  vertical: "aspect-[2/3] h-36 sm:h-60",
+};
 
 async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   const user = await requireUser();
@@ -77,7 +84,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           {images.map((image) => (
             <li
               key={image.id}
-              className="group aspect-square rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-900/5 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 dark:bg-slate-900 dark:ring-white/10"
+              className={`${frameClass[image.orientation]} overflow-hidden rounded-xl bg-slate-200 shadow-sm transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 dark:bg-slate-800`}
             >
               {/* A plain img: the signed URL needs this browser's session
                   cookie, which the next/image optimizer would not send. */}
@@ -85,7 +92,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
               <img
                 src={signedImagePath(user.id, image.id, "thumb")}
                 alt={image.name}
-                className="h-full w-full rounded-lg object-contain"
+                className="h-full w-full object-cover"
               />
             </li>
           ))}
@@ -102,7 +109,10 @@ function FolderSkeleton() {
       <Skeleton className="mt-6 h-9 w-20 rounded-full" />
       <div className={gridClass}>
         {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="aspect-square rounded-2xl" />
+          <Skeleton
+            key={i}
+            className={`${frameClass.horizontal} rounded-xl`}
+          />
         ))}
       </div>
     </div>
