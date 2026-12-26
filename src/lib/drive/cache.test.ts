@@ -203,3 +203,31 @@ describe("listFolderImagesCached", () => {
     expect(listingKey("folderAAAAAA")).not.toBe(listingKey("folderBBBBBB"));
   });
 });
+
+describe("getFolderSummaryCached", () => {
+  it("asks Drive for ids only, and caches the count and first photo", async () => {
+    const { getFolderSummaryCached, summaryKey } = await import("./cache");
+    const redis = fakeRedis();
+    const result = await getFolderSummaryCached(FOLDER, {
+      drive: d.drive,
+      redis,
+    });
+    expect(result).toEqual({ count: 1, firstId: "a" });
+    expect(d.list).toHaveBeenCalledWith(
+      expect.objectContaining({ fields: "nextPageToken, files(id)" }),
+    );
+    expect(redis.set).toHaveBeenCalledWith(summaryKey(FOLDER), result, {
+      ex: LISTING_TTL_SECONDS,
+    });
+  });
+
+  it("returns the cached summary without calling Drive", async () => {
+    const { getFolderSummaryCached } = await import("./cache");
+    const redis = fakeRedis({ count: 7, firstId: "x" });
+    expect(
+      await getFolderSummaryCached(FOLDER, { drive: d.drive, redis }),
+    ).toEqual({ count: 7, firstId: "x" });
+    expect(d.list).not.toHaveBeenCalled();
+  });
+});
+

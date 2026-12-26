@@ -20,7 +20,7 @@ export type DriveNode = {
   parents: string[];
 };
 
-const key = (id: string) => `drive:node:${id}`;
+export const nodeKey = (id: string) => `drive:node:${id}`;
 
 type Cache = Pick<typeof defaultRedis, "get" | "set">;
 
@@ -39,7 +39,7 @@ export async function getDriveNode(
   assertDriveId(id);
 
   try {
-    const hit = await redis.get<DriveNode | { missing: true }>(key(id));
+    const hit = await redis.get<DriveNode | { missing: true }>(nodeKey(id));
     if (hit && "missing" in hit) return null;
     if (hit && Array.isArray((hit as DriveNode).parents)) return hit as DriveNode;
   } catch {
@@ -67,7 +67,7 @@ export async function getDriveNode(
   }
 
   try {
-    await redis.set(key(id), node ?? { missing: true }, {
+    await redis.set(nodeKey(id), node ?? { missing: true }, {
       ex: LINEAGE_TTL_SECONDS,
     });
   } catch {

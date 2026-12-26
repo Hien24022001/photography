@@ -3,9 +3,10 @@ import { Suspense, ViewTransition } from "react";
 
 import { requireUser } from "@/lib/auth/guards";
 import { getMappedFolders } from "@/lib/drive/access";
-import { listFolderImagesCached } from "@/lib/drive/cache";
+import { getFolderSummaryCached } from "@/lib/drive/cache";
 import { signedImagePath } from "@/lib/drive/signed-url";
 
+import { CoverImage } from "./cover-image";
 import { PageTransition, Skeleton } from "./motion";
 
 export const metadata = { title: "Your gallery" };
@@ -33,14 +34,19 @@ async function getCover(
   size: "thumb" | "cover",
 ) {
   try {
-    const images = await listFolderImagesCached(folderId);
+    const { firstId, count } = await getFolderSummaryCached(folderId);
     return {
-      src: images[0] ? signedImagePath(userId, images[0].id, size) : null,
-      count: images.length,
+      src: firstId ? signedImagePath(userId, firstId, size) : null,
+      // The small copy, to stand in while a larger one downloads.
+      previewSrc:
+        firstId && size === "cover"
+          ? signedImagePath(userId, firstId, "thumb")
+          : undefined,
+      count,
     };
   } catch (e) {
     console.error("Gallery cover unavailable:", e);
-    return { src: null, count: null };
+    return { src: null, previewSrc: undefined, count: null };
   }
 }
 
@@ -59,16 +65,12 @@ async function FolderCard({
     <Link
       href={`/gallery/${folder.id}`}
       transitionTypes={["nav-forward"]}
-      className={`group relative block ${shape} overflow-hidden rounded-3xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-lg shadow-slate-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-600/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600`}
+      className={`group relative block ${shape} overflow-hidden rounded-3xl bg-slate-200 dark:bg-slate-800 shadow-lg shadow-slate-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-600/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600`}
     >
       {src && (
-        // A plain img: the signed URL needs this browser's session cookie,
-        // which the next/image optimizer would not send.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <CoverImage
           src={src}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover transition duration-700 motion-safe:group-hover:scale-105"
+          className="motion-safe:group-hover:scale-105"
         />
       )}
       <div className="absolute inset-0 bg-linear-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
@@ -103,19 +105,11 @@ async function FeaturedFolder({
   userId: string;
   folder: { id: string; name: string };
 }) {
-  const { src, count } = await getCover(userId, folder.id, "cover");
+  const { src, previewSrc, count } = await getCover(userId, folder.id, "cover");
 
   return (
-    <div className="relative h-[28rem] overflow-hidden rounded-3xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 shadow-xl shadow-slate-900/15 sm:h-[32rem]">
-      {src && (
-        // A plain img, for the same reason as in FolderCard.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
+    <div className="relative h-[28rem] overflow-hidden rounded-3xl bg-slate-200 dark:bg-slate-800 shadow-xl shadow-slate-900/15 sm:h-[32rem]">
+      {src && <CoverImage src={src} previewSrc={previewSrc} />}
       {/* The card carries its own background, so the photo needs no dimming
           and the text stays readable over any picture. */}
       <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white/85 p-5 shadow-lg backdrop-blur-md sm:inset-x-auto sm:bottom-6 sm:left-6 sm:min-w-96 sm:gap-10 sm:p-6 dark:bg-slate-900/80">
