@@ -169,7 +169,7 @@ export function PhotoViewer({
                     key={label}
                     type="button"
                     aria-label={label}
-                    className={`${controlClass} absolute top-1/2 -translate-y-1/2 pb-1 text-3xl! ${side}`}
+                    className={`${controlClass} absolute top-1/2 -translate-y-1/2 pb-1 text-3xl! max-sm:pointer-coarse:hidden ${side}`}
                     onClick={() => step(by)}
                   >
                     {arrow}

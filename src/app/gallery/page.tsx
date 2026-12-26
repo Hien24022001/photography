@@ -16,7 +16,7 @@ const gridClass = "mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
 // Fewer than three folders would leave a gap on the right, so they stretch.
 function layoutFor(count: number) {
   if (count === 1) {
-    return { grid: "mt-10", card: "h-[28rem] sm:h-[32rem]" };
+    return { grid: "mt-10", card: "h-[min(28rem,75svh)] sm:h-[min(32rem,75svh)]" };
   }
   if (count === 2) {
     return {
@@ -108,7 +108,7 @@ async function FeaturedFolder({
   const { src, previewSrc, count } = await getCover(userId, folder.id, "cover");
 
   return (
-    <div className="relative h-[28rem] overflow-hidden rounded-3xl bg-slate-200 dark:bg-slate-800 shadow-xl shadow-slate-900/15 sm:h-[32rem]">
+    <div className="relative h-[min(28rem,75svh)] overflow-hidden rounded-3xl bg-slate-200 dark:bg-slate-800 shadow-xl shadow-slate-900/15 sm:h-[min(32rem,75svh)]">
       {src && <CoverImage src={src} previewSrc={previewSrc} />}
       {/* The card carries its own background, so the photo needs no dimming
           and the text stays readable over any picture. */}
@@ -191,7 +191,7 @@ function ListSkeleton() {
     <div aria-hidden>
       <Skeleton className="mt-3 h-5 w-56 rounded-full" />
       {/* One wide block: the folder count, and so the layout, isn't known yet. */}
-      <Skeleton className="mt-10 h-[28rem] rounded-3xl sm:h-[32rem]" />
+      <Skeleton className="mt-10 h-[min(28rem,75svh)] rounded-3xl sm:h-[min(32rem,75svh)]" />
     </div>
   );
 }

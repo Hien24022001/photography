@@ -62,7 +62,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
 
   return (
     <>
-      <div className="relative mt-4 overflow-hidden rounded-3xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-6 py-12 text-white shadow-xl shadow-slate-900/15 sm:px-10 sm:py-16">
+      <div className="relative mt-4 overflow-hidden rounded-3xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-7 text-white shadow-xl shadow-slate-900/15 sm:px-10 sm:py-16">
         {cover && (
           // Blurred, so the small thumbnail is enough for a wide banner.
           // eslint-disable-next-line @next/next/no-img-element
@@ -77,7 +77,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">
             {images.length} {images.length === 1 ? "photo" : "photos"}
           </p>
-          <h1 className="mt-3 break-words text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="mt-2 break-words text-3xl font-semibold tracking-tight sm:mt-3 sm:text-5xl">
             {name}
           </h1>
         </div>
@@ -102,7 +102,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
                 key: photo.id,
                 orientation: photo.orientation,
                 content: (
-                  <div className="h-full w-full bg-white p-2 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
+                  <div className="h-full w-full bg-white p-1 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
                     <PhotoButton index={i} label={photo.name}>
                       {/* A plain img: the signed URL needs this browser's
                           session cookie, which the next/image optimizer would
@@ -130,7 +130,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
 function FolderSkeleton() {
   return (
     <div role="status" aria-label="Loading photos">
-      <Skeleton className="mt-4 h-44 rounded-3xl sm:h-56" />
+      <Skeleton className="mt-4 h-32 rounded-3xl sm:h-56" />
       <Skeleton className="mt-6 h-9 w-20 rounded-full" />
       <div className="mt-6">
         <Masonry
@@ -151,7 +151,7 @@ export default function FolderPage(props: PageProps<"/gallery/[folderId]">) {
       <Link
         href="/gallery"
         transitionTypes={["nav-back"]}
-        className={`mt-6 inline-block text-sm ${footerLinkClass}`}
+        className={`mt-4 inline-block py-2 text-sm ${footerLinkClass}`}
       >
         ← All galleries
       </Link>
