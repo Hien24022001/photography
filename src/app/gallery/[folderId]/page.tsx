@@ -10,16 +10,11 @@ import { assertDriveId } from "@/lib/drive/list";
 import { signedImagePath } from "@/lib/drive/signed-url";
 import { getFavoriteIds } from "@/lib/favorites/store";
 
-import { FavoriteButton } from "../favorite-button";
 import { Masonry } from "../masonry";
 import { PageTransition, Skeleton } from "../motion";
-import { PhotoButton, PhotoViewer } from "../photo-viewer";
+import { PhotoTabs } from "../photo-tabs";
 
-export const metadata = { title: "All photos" };
-
-// The first rows are on screen right away, so they load at once. The rest wait
-// until the visitor scrolls near them.
-const EAGER_PHOTOS = 8;
+export const metadata = { title: "Photos" };
 
 // Stand-in shapes while the real ones are still unknown.
 const skeletonShapes = [
@@ -86,54 +81,12 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           </h1>
         </div>
       </div>
-      <nav aria-label="Gallery tabs" className="mt-6">
-        <span
-          aria-current="page"
-          className="inline-block rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white dark:bg-white dark:text-slate-900"
-        >
-          All
-        </span>
-      </nav>
-      {images.length === 0 ? (
-        <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-          There are no photos here yet.
-        </p>
-      ) : (
-        <div className="mt-6">
-          <PhotoViewer photos={photos}>
-            <Masonry
-              tiles={photos.map((photo, i) => ({
-                key: photo.id,
-                orientation: photo.orientation,
-                content: (
-                  <div className="relative h-full w-full bg-white p-1 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
-                    <PhotoButton index={i} label={photo.name}>
-                      {/* A plain img: the signed URL needs this browser's
-                          session cookie, which the next/image optimizer would
-                          not send. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={photo.thumbSrc}
-                        alt={photo.name}
-                        loading={i < EAGER_PHOTOS ? "eager" : "lazy"}
-                        decoding="async"
-                        className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
-                      />
-                    </PhotoButton>
-                    {favoriteIds && (
-                      <FavoriteButton
-                        fileId={photo.id}
-                        name={photo.name}
-                        saved={favoriteIds.has(photo.id)}
-                      />
-                    )}
-                  </div>
-                ),
-              }))}
-            />
-          </PhotoViewer>
-        </div>
-      )}
+      <PhotoTabs
+        // Another folder starts over with its own hearts.
+        key={folderId}
+        photos={photos}
+        favoriteIds={favoriteIds && [...favoriteIds]}
+      />
     </>
   );
 }

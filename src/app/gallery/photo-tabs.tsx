@@ -1,0 +1,151 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import type { Orientation } from "@/lib/drive/orientation";
+import { createFavoriteToggle } from "@/lib/favorites/toggle";
+
+import { FavoriteButton } from "./favorite-button";
+import { Masonry } from "./masonry";
+import { PhotoButton, PhotoViewer } from "./photo-viewer";
+
+// The first rows are on screen right away, so they load at once. The rest wait
+// until the visitor scrolls near them.
+const EAGER_PHOTOS = 8;
+
+type Photo = {
+  id: string;
+  name: string;
+  orientation: Orientation;
+  thumbSrc: string;
+  previewSrc: string;
+  fullSrc: string;
+};
+
+async function save(id: string, on: boolean) {
+  const res = await fetch(`/api/favorites/${id}`, {
+    method: on ? "POST" : "DELETE",
+  });
+  if (!res.ok) throw new Error(String(res.status));
+}
+
+/**
+ * The All and Workbook tabs of a folder. Both show the same photos and share
+ * one set of hearts, so a change in one is there at once in the other. The tab
+ * is kept in the URL (?tab=workbook) without asking the server again.
+ */
+export function PhotoTabs({
+  photos,
+  favoriteIds,
+}: {
+  photos: Photo[];
+  /** Null for the photographer, who has no hearts and no Workbook. */
+  favoriteIds: string[] | null;
+}) {
+  const [hearted, setHearted] = useState(() => new Set(favoriteIds));
+  const [failed, setFailed] = useState(() => new Set<string>());
+  const [toggle] = useState(() => {
+    const withId = (ids: Set<string>, id: string, on: boolean) => {
+      const next = new Set(ids);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    };
+    return createFavoriteToggle({
+      saved: favoriteIds ?? [],
+      save,
+      show: (id, on, didFail) => {
+        setHearted((ids) => withId(ids, id, on));
+        setFailed((ids) => withId(ids, id, didFail));
+      },
+    });
+  });
+
+  const tab = useSearchParams().get("tab");
+  const workbook = favoriteIds !== null && tab === "workbook";
+  const picks = photos.filter((photo) => hearted.has(photo.id));
+  const shown = workbook ? picks : photos;
+
+  const tabs = [
+    { label: "All", active: !workbook, query: "" },
+    ...(favoriteIds
+      ? [
+          {
+            label: `Workbook (${picks.length})`,
+            active: workbook,
+            query: "?tab=workbook",
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <nav aria-label="Gallery tabs" className="mt-6 flex flex-wrap gap-2">
+        {tabs.map((tab) => (
+          <button
+            key={tab.query}
+            type="button"
+            aria-current={tab.active ? "page" : undefined}
+            onClick={() => {
+              if (tab.active) return;
+              window.history.pushState(
+                null,
+                "",
+                tab.query || window.location.pathname,
+              );
+            }}
+            className="cursor-pointer rounded-full px-5 py-2 text-sm font-semibold tabular-nums text-slate-600 transition hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-[current=page]:cursor-default aria-[current=page]:bg-slate-900 aria-[current=page]:text-white dark:text-slate-300 dark:hover:bg-white/10 dark:aria-[current=page]:bg-white dark:aria-[current=page]:text-slate-900"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+      {shown.length === 0 ? (
+        <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          {workbook
+            ? "No favorites yet. Tap the heart on a photo in All to add it here."
+            : "There are no photos here yet."}
+        </p>
+      ) : (
+        <div className="mt-6">
+          {/* Keyed, so each tab gets a viewer of its own photos. */}
+          <PhotoViewer key={String(workbook)} photos={shown}>
+            <Masonry
+              tiles={shown.map((photo, i) => ({
+                key: photo.id,
+                orientation: photo.orientation,
+                content: (
+                  <div className="relative h-full w-full bg-white p-1 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
+                    <PhotoButton index={i} label={photo.name}>
+                      {/* A plain img: the signed URL needs this browser's
+                          session cookie, which the next/image optimizer would
+                          not send. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.thumbSrc}
+                        alt={photo.name}
+                        loading={i < EAGER_PHOTOS ? "eager" : "lazy"}
+                        decoding="async"
+                        className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
+                      />
+                    </PhotoButton>
+                    {favoriteIds && (
+                      <FavoriteButton
+                        name={photo.name}
+                        on={hearted.has(photo.id)}
+                        failed={failed.has(photo.id)}
+                        onToggle={() => void toggle(photo.id)}
+                      />
+                    )}
+                  </div>
+                ),
+              }))}
+            />
+          </PhotoViewer>
+        </div>
+      )}
+    </>
+  );
+}
