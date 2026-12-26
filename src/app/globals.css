@@ -7,6 +7,17 @@
 
 @theme {
   --animate-float: float 7s ease-in-out infinite;
+  --animate-fade-in: fade 250ms ease-out both;
+  --animate-viewer-in: viewer-in 300ms ease-out;
+
+  /* Uses opacity and transform only: the zoom stage animates in with this and
+     then sets its own scale. */
+  @keyframes viewer-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
 
   @keyframes float {
     0%,
@@ -89,6 +100,16 @@ html:has(dialog[open]) {
     --a: var(--a3);
   }
 }
+/* Pointing at one photo dims the others a little. */
+@media (hover: hover) {
+  .masonry > ul > li {
+    transition: filter 300ms;
+  }
+  .masonry > ul:has(button:hover) > li:not(:hover) {
+    filter: brightness(0.75) saturate(0.8);
+  }
+}
+
 /* Page transitions for the gallery (see app/gallery/motion.tsx). Browsers
    without the View Transitions API just swap the content. */
 ::view-transition-old(.nav-forward) {
