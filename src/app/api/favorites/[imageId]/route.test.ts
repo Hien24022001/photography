@@ -4,24 +4,32 @@ const m = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   canViewImage: vi.fn(),
   addFavorite: vi.fn(),
+  removeFavorite: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/dal", () => ({ getCurrentUser: m.getCurrentUser }));
 vi.mock("@/lib/drive/access", () => ({ canViewImage: m.canViewImage }));
-vi.mock("@/lib/favorites/store", () => ({ addFavorite: m.addFavorite }));
+vi.mock("@/lib/favorites/store", () => ({
+  addFavorite: m.addFavorite,
+  removeFavorite: m.removeFavorite,
+}));
 vi.mock("@/lib/drive/list", () => ({
   assertDriveId: (id: string) => {
     if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) throw new Error("bad id");
   },
 }));
 
-import { POST } from "./route";
+import { DELETE, POST } from "./route";
 
 const FILE = "file_1234567890";
 const client = { id: "u1", role: "client", mustChangePassword: false };
 
-const post = (imageId = FILE) =>
-  POST(new Request("http://test"), { params: Promise.resolve({ imageId }) });
+const call = (handler: typeof POST, imageId: string) =>
+  handler(new Request("http://test"), {
+    params: Promise.resolve({ imageId }),
+  });
+const post = (imageId = FILE) => call(POST, imageId);
+const del = (imageId = FILE) => call(DELETE, imageId);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -61,5 +69,25 @@ describe("POST /api/favorites/:imageId", () => {
     m.canViewImage.mockRejectedValue(new Error("Drive down"));
     expect((await post()).status).toBe(502);
     expect(m.addFavorite).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/favorites/:imageId", () => {
+  it("removes the signed-in client's heart", async () => {
+    expect((await del()).status).toBe(204);
+    expect(m.removeFavorite).toHaveBeenCalledWith("u1", FILE);
+    expect(m.addFavorite).not.toHaveBeenCalled();
+  });
+
+  it("refuses someone signed out", async () => {
+    m.getCurrentUser.mockResolvedValue(null);
+    expect((await del()).status).toBe(401);
+    expect(m.removeFavorite).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a photo outside the client's folders", async () => {
+    m.canViewImage.mockResolvedValue(false);
+    expect((await del()).status).toBe(404);
+    expect(m.removeFavorite).not.toHaveBeenCalled();
   });
 });
