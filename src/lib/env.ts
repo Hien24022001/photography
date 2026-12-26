@@ -16,6 +16,10 @@ const schema = z.object({
   // Optional at boot so the app runs without Drive; the Drive client throws a
   // clear error on first use if it is missing or malformed.
   GOOGLE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
+  // Signs image URLs (HMAC). Required in production (all instances must share
+  // it); in development a random per-run secret is used when it is unset.
+  // Generate one with: openssl rand -base64 32
+  IMAGE_URL_SECRET: z.string().min(32).optional(),
   // Transactional email (Resend). Both optional: without them the admin page
   // falls back to a "compose in your mail app" link.
   RESEND_API_KEY: z.string().min(1).optional(),
@@ -23,7 +27,13 @@ const schema = z.object({
   EMAIL_FROM: z.string().min(1).optional(),
 });
 
-const parsed = schema.safeParse(process.env);
+// A blank line like `RESEND_API_KEY=` (copied from .env.example) means "unset",
+// not an empty value that fails validation.
+const raw = Object.fromEntries(
+  Object.entries(process.env).filter(([, value]) => value !== ""),
+);
+
+const parsed = schema.safeParse(raw);
 
 if (!parsed.success) {
   // Report variable names and problems only, never the values.

@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getCurrentUser = vi.fn();
 const canViewImage = vi.fn();
 const openImage = vi.fn();
+const verifyImageSignature = vi.fn();
 
 class ImageNotFoundError extends Error {}
 
 vi.mock("@/lib/auth/dal", () => ({ getCurrentUser }));
 vi.mock("@/lib/drive/access", () => ({ canViewImage }));
 vi.mock("@/lib/drive/image", () => ({ openImage, ImageNotFoundError }));
+vi.mock("@/lib/drive/signed-url", () => ({ verifyImageSignature }));
 
 const { GET } = await import("./route");
 
@@ -26,6 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   getCurrentUser.mockResolvedValue(admin);
   canViewImage.mockResolvedValue(true);
+  verifyImageSignature.mockReturnValue(true);
   openImage.mockResolvedValue({
     body: new Response("img").body,
     contentType: "image/jpeg",
@@ -46,6 +49,25 @@ describe("GET /api/images/:fileId", () => {
     const res = await call();
     expect(res.status).toBe(403);
     expect(openImage).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 for a bad, expired or someone else's link, before any access check", async () => {
+    verifyImageSignature.mockReturnValue(false);
+    const res = await call("?size=thumb&exp=1&sig=bad");
+    expect(res.status).toBe(403);
+    expect(canViewImage).not.toHaveBeenCalled();
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
+  it("verifies the link against the signed-in user, file, size and params", async () => {
+    await call("?size=full&exp=123&sig=abc");
+    expect(verifyImageSignature).toHaveBeenCalledWith(
+      "1",
+      "file123456789",
+      "full",
+      "123",
+      "abc",
+    );
   });
 
   it("returns 404 (not 403) when the user may not view the file", async () => {
@@ -73,10 +95,16 @@ describe("GET /api/images/:fileId", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/jpeg");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    // Never cached by the browser either: see the comment in the route.
-    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    // Thumbnails: short private cache, keyed to the session cookie.
+    expect(res.headers.get("cache-control")).toBe("private, max-age=300");
     expect(res.headers.get("vary")).toBe("Cookie");
     expect(await res.text()).toBe("img");
+  });
+
+  it("never lets the browser keep full-size images", async () => {
+    const res = await call("?size=full");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("vary")).toBe("Cookie");
   });
 
   it("passes size=full through", async () => {
