@@ -3,6 +3,7 @@ import { Readable } from "node:stream";
 import type { drive_v3 } from "@googleapis/drive";
 
 import { getDriveClient } from "./client";
+import { recallFile } from "./file-meta";
 import { assertDriveId } from "./list";
 import { driveStatus, isTransientDriveError, withRetry } from "./retry";
 
@@ -63,6 +64,26 @@ export async function openImage(
     throw new ImageNotFoundError();
   }
 
+  const openCopy = async (link: string): Promise<DriveImageStream | null> => {
+    const px = size === "cover" ? COVER_PX : THUMB_PX;
+    const res = await fetchImpl(sizedThumbnailUrl(link, px));
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !res.body || !type.startsWith("image/")) return null;
+    return {
+      body: res.body,
+      contentType: type,
+      contentLength: res.headers.get("content-length") ?? undefined,
+    };
+  };
+
+  // Usually saved by the folder listing, which spares asking Drive about this
+  // file. If the saved link no longer works, carry on and ask.
+  if (size !== "full") {
+    const saved = await recallFile(fileId);
+    const copy = saved && (await openCopy(saved.thumbnailLink));
+    if (copy) return copy;
+  }
+
   let meta: drive_v3.Schema$File;
   try {
     const res = await withRetry(() =>
@@ -83,16 +104,8 @@ export async function openImage(
   }
 
   if (size !== "full" && meta.thumbnailLink) {
-    const px = size === "cover" ? COVER_PX : THUMB_PX;
-    const res = await fetchImpl(sizedThumbnailUrl(meta.thumbnailLink, px));
-    const type = res.headers.get("content-type") ?? "";
-    if (res.ok && res.body && type.startsWith("image/")) {
-      return {
-        body: res.body,
-        contentType: type,
-        contentLength: res.headers.get("content-length") ?? undefined,
-      };
-    }
+    const copy = await openCopy(meta.thumbnailLink);
+    if (copy) return copy;
     // No thumbnail yet (e.g. just uploaded): fall through to the original.
   }
 

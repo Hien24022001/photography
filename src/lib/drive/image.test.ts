@@ -1,9 +1,15 @@
 import { Readable } from "node:stream";
 
 import type { drive_v3 } from "@googleapis/drive";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as ImageModule from "./image";
+
+// What an earlier folder listing saved. Empty unless a test fills it.
+const saved = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/lib/redis", () => ({
+  redis: { get: async (key: string) => saved.get(key) ?? null },
+}));
 
 let openImage: typeof ImageModule.openImage;
 let sizedThumbnailUrl: typeof ImageModule.sizedThumbnailUrl;
@@ -53,6 +59,37 @@ describe("sizedThumbnailUrl", () => {
 });
 
 describe("openImage", () => {
+  beforeEach(() => saved.clear());
+
+  it("uses details saved by the folder listing without asking Drive", async () => {
+    saved.set(`drive:meta:${ID}`, {
+      mimeType: "image/jpeg",
+      thumbnailLink: "https://lh3.googleusercontent.com/s=s220",
+    });
+    const { drive, get } = fakeDrive({});
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response("saved-bytes", {
+          headers: { "content-type": "image/jpeg" },
+        }),
+    );
+    const img = await openImage(ID, "thumb", drive, fetchImpl as typeof fetch);
+    expect(await text(img.body)).toBe("saved-bytes");
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("asks Drive again when the saved link no longer works", async () => {
+    saved.set(`drive:meta:${ID}`, {
+      mimeType: "image/jpeg",
+      thumbnailLink: "https://lh3.googleusercontent.com/old=s220",
+    });
+    const { drive, get } = fakeDrive({ meta: { mimeType: "image/jpeg" } });
+    const fetchImpl = vi.fn(async () => new Response("gone", { status: 404 }));
+    const img = await openImage(ID, "thumb", drive, fetchImpl as typeof fetch);
+    expect(await text(img.body)).toBe("full-bytes");
+    expect(get).toHaveBeenCalled();
+  });
+
   it("asks Drive for a larger copy for the cover size", async () => {
     const { drive } = fakeDrive({
       meta: {

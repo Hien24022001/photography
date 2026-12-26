@@ -23,7 +23,10 @@ export function assertDriveId(id: string): void {
 }
 
 const FIELDS =
-  "nextPageToken, files(id, name, imageMediaMetadata(width, height, rotation))";
+  "nextPageToken, files(id, name, mimeType, parents, thumbnailLink, imageMediaMetadata(width, height, rotation))";
+
+const imagesIn = (folderId: string) =>
+  `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`;
 
 /**
  * List the images directly inside a Drive folder (not recursive), sorted by
@@ -32,6 +35,8 @@ const FIELDS =
 export async function listFolderImages(
   folderId: string,
   drive: drive_v3.Drive = getDriveClient(),
+  /** Receives Drive's raw entries, which hold more than the result exposes. */
+  onFiles?: (files: drive_v3.Schema$File[]) => Promise<void>,
 ): Promise<DriveImage[]> {
   assertDriveId(folderId);
 
@@ -41,13 +46,15 @@ export async function listFolderImages(
   do {
     const res = await withRetry(() =>
       drive.files.list({
-        q: `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`,
+        q: imagesIn(folderId),
         fields: FIELDS,
         orderBy: "name",
         pageSize: 1000,
         pageToken,
       }),
     );
+
+    await onFiles?.(res.data.files ?? []);
 
     for (const f of res.data.files ?? []) {
       if (!f.id || !f.name) continue;
@@ -66,4 +73,40 @@ export async function listFolderImages(
   } while (pageToken);
 
   return images;
+}
+
+/** What a gallery card needs: how many photos, and which one comes first. */
+export type FolderSummary = { count: number; firstId: string | null };
+
+/**
+ * Like `listFolderImages`, but asks Drive for ids only, so the answer is much
+ * smaller. Drive has no "count" call: every page still has to be read.
+ */
+export async function getFolderSummary(
+  folderId: string,
+  drive: drive_v3.Drive = getDriveClient(),
+): Promise<FolderSummary> {
+  assertDriveId(folderId);
+
+  let count = 0;
+  let firstId: string | null = null;
+  let pageToken: string | undefined;
+
+  do {
+    const res = await withRetry(() =>
+      drive.files.list({
+        q: imagesIn(folderId),
+        fields: "nextPageToken, files(id)",
+        orderBy: "name",
+        pageSize: 1000,
+        pageToken,
+      }),
+    );
+    const files = res.data.files ?? [];
+    firstId ??= files[0]?.id ?? null;
+    count += files.length;
+    pageToken = res.data.nextPageToken ?? undefined;
+  } while (pageToken);
+
+  return { count, firstId };
 }
