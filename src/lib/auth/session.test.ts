@@ -22,6 +22,7 @@ const { store, cookieStore, redis } = vi.hoisted(() => {
 });
 
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
+vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/lib/redis", () => ({ redis }));
 vi.mock("@/lib/env", () => ({ env: { SESSION_IDLE_SECONDS: 1800 } }));
 

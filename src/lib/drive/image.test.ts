@@ -53,6 +53,25 @@ describe("sizedThumbnailUrl", () => {
 });
 
 describe("openImage", () => {
+  it("asks Drive for a larger copy for the cover size", async () => {
+    const { drive } = fakeDrive({
+      meta: {
+        mimeType: "image/jpeg",
+        thumbnailLink: "https://lh3.googleusercontent.com/t=s220",
+      },
+    });
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response("cover-bytes", {
+          headers: { "content-type": "image/jpeg" },
+        }),
+    );
+    await openImage(ID, "cover", drive, fetchImpl as typeof fetch);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://lh3.googleusercontent.com/t=s1600",
+    );
+  });
+
   it("streams the original for full size", async () => {
     const { drive } = fakeDrive({ meta: { mimeType: "image/jpeg" } });
     const img = await openImage(ID, "full", drive);
