@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
- * The heart on a photo. Fills at once and saves in the background; if saving
- * fails, it empties again and says so.
+ * The heart on a photo. Changes at once and saves in the background; if saving
+ * fails, it goes back to what was last saved and says so.
  */
 export function FavoriteButton({
   fileId,
@@ -15,21 +15,36 @@ export function FavoriteButton({
   name: string;
   saved: boolean;
 }) {
-  const [added, setAdded] = useState(false);
+  const [on, setOn] = useState(saved);
   const [failed, setFailed] = useState(false);
-  const on = saved || added;
+  // What the server has, what was tapped last, and whether a save is running.
+  const confirmed = useRef(saved);
+  const wanted = useRef(saved);
+  const saving = useRef(false);
 
-  async function add() {
-    if (on) return;
-    setAdded(true);
+  // One request at a time, so quick taps can't reach the server out of order.
+  async function toggle() {
+    wanted.current = !wanted.current;
+    setOn(wanted.current);
     setFailed(false);
-    try {
-      const res = await fetch(`/api/favorites/${fileId}`, { method: "POST" });
-      if (!res.ok) throw new Error(String(res.status));
-    } catch {
-      setAdded(false);
-      setFailed(true);
+    if (saving.current) return;
+
+    saving.current = true;
+    while (wanted.current !== confirmed.current) {
+      const next = wanted.current;
+      try {
+        const res = await fetch(`/api/favorites/${fileId}`, {
+          method: next ? "POST" : "DELETE",
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        confirmed.current = next;
+      } catch {
+        wanted.current = confirmed.current;
+        setOn(confirmed.current);
+        setFailed(true);
+      }
     }
+    saving.current = false;
   }
 
   return (
@@ -44,8 +59,8 @@ export function FavoriteButton({
         type="button"
         aria-label={`Favorite ${name}`}
         aria-pressed={on}
-        onClick={add}
-        className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-slate-950/45 text-white transition hover:bg-slate-950/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:cursor-default aria-pressed:text-rose-500 aria-pressed:bg-white/90"
+        onClick={toggle}
+        className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-slate-950/45 text-white shadow-md shadow-slate-950/40 transition hover:bg-slate-950/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:text-rose-500 aria-pressed:bg-white/90 aria-pressed:hover:bg-white"
       >
         <svg
           aria-hidden
