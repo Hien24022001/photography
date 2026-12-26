@@ -51,6 +51,51 @@ input[type="password"]::-ms-clear {
   display: none;
 }
 
+/* Masonry photo grid (see app/gallery/masonry.tsx). Column widths are in cqw,
+   so tile positions scale with the grid itself. */
+.masonry {
+  container-type: inline-size;
+}
+.masonry > ul {
+  --gap: 0.75rem;
+  --n: 2;
+  --col: calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n));
+  position: relative;
+  height: var(--h2);
+}
+.masonry > ul > li {
+  --c: var(--c2);
+  --u: var(--u2);
+  --a: var(--a2);
+  position: absolute;
+  width: var(--col);
+  left: calc(var(--c) * (var(--col) + var(--gap)));
+  top: calc(var(--col) * var(--u) / 6 + var(--a) * var(--gap));
+}
+@media (min-width: 640px) {
+  .masonry > ul {
+    --gap: 1.5rem;
+    --n: 3;
+    height: var(--h3);
+  }
+  .masonry > ul > li {
+    --c: var(--c3);
+    --u: var(--u3);
+    --a: var(--a3);
+  }
+}
+@media (min-width: 1024px) {
+  .masonry > ul {
+    --n: 4;
+    height: var(--h4);
+  }
+  .masonry > ul > li {
+    --c: var(--c4);
+    --u: var(--u4);
+    --a: var(--a4);
+  }
+}
+
 /* Page transitions for the gallery (see app/gallery/motion.tsx). Browsers
    without the View Transitions API just swap the content. */
 ::view-transition-old(.nav-forward) {
