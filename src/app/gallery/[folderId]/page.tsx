@@ -14,6 +14,10 @@ import { PageTransition, Skeleton } from "../motion";
 
 export const metadata = { title: "All photos" };
 
+// The first rows are on screen right away, so they load at once. The rest wait
+// until the visitor scrolls near them.
+const EAGER_PHOTOS = 8;
+
 // Stand-in shapes while the real ones are still unknown.
 const skeletonShapes = [
   "horizontal",
@@ -86,7 +90,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
       ) : (
         <div className="mt-6">
           <Masonry
-            tiles={images.map((image) => ({
+            tiles={images.map((image, i) => ({
               key: image.id,
               orientation: image.orientation,
               content: (
@@ -97,6 +101,8 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
                   <img
                     src={signedImagePath(user.id, image.id, "thumb")}
                     alt={image.name}
+                    loading={i < EAGER_PHOTOS ? "eager" : "lazy"}
+                    decoding="async"
                     className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
                   />
                 </div>
