@@ -33,6 +33,12 @@
   }
 }
 
+/* Keep the scrollbar's space on short pages too, so centered content doesn't
+   shift sideways between a page that scrolls and one that doesn't. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -43,4 +49,74 @@ body {
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
+}
+
+/* Page transitions for the gallery (see app/gallery/motion.tsx). Browsers
+   without the View Transitions API just swap the content. */
+::view-transition-old(.nav-forward) {
+  --slide-offset: -40px;
+  animation: 150ms ease-in both fade reverse, 350ms ease-in-out both slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 40px;
+  animation: 210ms ease-out 150ms both fade, 350ms ease-in-out both slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 40px;
+  animation: 150ms ease-in both fade reverse, 350ms ease-in-out both slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -40px;
+  animation: 210ms ease-out 150ms both fade, 350ms ease-in-out both slide;
+}
+::view-transition-old(.slide-down) {
+  animation: 150ms ease-out both fade reverse;
+}
+::view-transition-new(.slide-up) {
+  animation: 250ms ease-in 100ms both fade, 350ms ease-out both rise;
+}
+
+/* The header stays still while the page under it moves. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 12px;
+  }
+  to {
+    translate: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

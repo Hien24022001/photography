@@ -7,7 +7,7 @@ import { verifyImageSignature } from "@/lib/drive/signed-url";
 
 const THUMB_BROWSER_CACHE_SECONDS = 5 * 60;
 
-// GET /api/images/:fileId?size=thumb|full&exp=<unix seconds>&sig=<signature>
+// GET /api/images/:fileId?size=thumb|cover|full&exp=<unix seconds>&sig=<signature>
 //
 // Links come from signedImagePath(): time-limited and bound to one user.
 //
@@ -23,7 +23,7 @@ export async function GET(
 
   const { fileId } = await ctx.params;
   const sizeParam = request.nextUrl.searchParams.get("size") ?? "thumb";
-  if (sizeParam !== "thumb" && sizeParam !== "full") {
+  if (sizeParam !== "thumb" && sizeParam !== "cover" && sizeParam !== "full") {
     return plain(400, "Invalid size");
   }
 
@@ -60,7 +60,7 @@ export async function GET(
       "Content-Type": image.contentType,
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
-      // Thumbnails may be reused by this browser for a few minutes, so
+      // Resized copies may be reused by this browser for a few minutes, so
       // scrolling and reloading stay fast. That is safe because the URL is
       // signed for one user, and `Vary: Cookie` keys the saved copy to the
       // session cookie: after logout or switching accounts it is not reused
@@ -68,7 +68,7 @@ export async function GET(
       // while someone has the page open can show already-saved thumbnails for
       // up to this long. Full-size images are never saved.
       "Cache-Control":
-        sizeParam === "thumb"
+        sizeParam !== "full"
           ? `private, max-age=${THUMB_BROWSER_CACHE_SECONDS}`
           : "private, no-store",
       Vary: "Cookie",

@@ -6,10 +6,12 @@ import { getDriveClient } from "./client";
 import { assertDriveId } from "./list";
 import { driveStatus, isTransientDriveError, withRetry } from "./retry";
 
-export type ImageSize = "thumb" | "full";
+export type ImageSize = "thumb" | "cover" | "full";
 
 /** Longest edge, in pixels, of the thumbnails served for the grid. */
 export const THUMB_PX = 480;
+/** Longest edge of the large cover photo on the gallery page. */
+export const COVER_PX = 1600;
 
 export type DriveImageStream = {
   body: ReadableStream<Uint8Array>;
@@ -80,8 +82,9 @@ export async function openImage(
     throw new ImageNotFoundError();
   }
 
-  if (size === "thumb" && meta.thumbnailLink) {
-    const res = await fetchImpl(sizedThumbnailUrl(meta.thumbnailLink));
+  if (size !== "full" && meta.thumbnailLink) {
+    const px = size === "cover" ? COVER_PX : THUMB_PX;
+    const res = await fetchImpl(sizedThumbnailUrl(meta.thumbnailLink, px));
     const type = res.headers.get("content-type") ?? "";
     if (res.ok && res.body && type.startsWith("image/")) {
       return {
