@@ -9,18 +9,22 @@ import { listFolderImagesCached } from "@/lib/drive/cache";
 import { assertDriveId } from "@/lib/drive/list";
 import { signedImagePath } from "@/lib/drive/signed-url";
 
+import { Masonry } from "../masonry";
 import { PageTransition, Skeleton } from "../motion";
 
 export const metadata = { title: "All photos" };
 
-const gridClass = "mt-6 flex flex-wrap justify-center gap-4";
-
-// One fixed frame per orientation. All share a height, so rows stay even, and
-// the width comes from the frame, not the file: nothing moves as photos load.
-const frameClass = {
-  horizontal: "aspect-[3/2] h-36 sm:h-60",
-  vertical: "aspect-[2/3] h-36 sm:h-60",
-};
+// Stand-in shapes while the real ones are still unknown.
+const skeletonShapes = [
+  "horizontal",
+  "vertical",
+  "horizontal",
+  "horizontal",
+  "vertical",
+  "horizontal",
+  "horizontal",
+  "vertical",
+] as const;
 
 async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   const user = await requireUser();
@@ -80,23 +84,26 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           There are no photos here yet.
         </p>
       ) : (
-        <ul className={gridClass}>
-          {images.map((image) => (
-            <li
-              key={image.id}
-              className={`${frameClass[image.orientation]} overflow-hidden rounded-xl bg-slate-200 shadow-sm transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 dark:bg-slate-800`}
-            >
-              {/* A plain img: the signed URL needs this browser's session
-                  cookie, which the next/image optimizer would not send. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={signedImagePath(user.id, image.id, "thumb")}
-                alt={image.name}
-                className="h-full w-full object-cover"
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-6">
+          <Masonry
+            tiles={images.map((image) => ({
+              key: image.id,
+              orientation: image.orientation,
+              content: (
+                <div className="h-full w-full bg-white p-2 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
+                  {/* A plain img: the signed URL needs this browser's session
+                      cookie, which the next/image optimizer would not send. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={signedImagePath(user.id, image.id, "thumb")}
+                    alt={image.name}
+                    className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
+                  />
+                </div>
+              ),
+            }))}
+          />
+        </div>
       )}
     </>
   );
@@ -107,13 +114,14 @@ function FolderSkeleton() {
     <div role="status" aria-label="Loading photos">
       <Skeleton className="mt-4 h-44 rounded-3xl sm:h-56" />
       <Skeleton className="mt-6 h-9 w-20 rounded-full" />
-      <div className={gridClass}>
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton
-            key={i}
-            className={`${frameClass.horizontal} rounded-xl`}
-          />
-        ))}
+      <div className="mt-6">
+        <Masonry
+          tiles={skeletonShapes.map((orientation, i) => ({
+            key: String(i),
+            orientation,
+            content: <Skeleton className="h-full w-full" />,
+          }))}
+        />
       </div>
     </div>
   );
