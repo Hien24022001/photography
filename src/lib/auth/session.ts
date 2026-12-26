@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 import { SESSION_COOKIE, SESSION_ID_PATTERN } from "@/lib/auth/constants";
 import { env } from "@/lib/env";
@@ -53,6 +54,11 @@ export async function getSession(): Promise<SessionData | null> {
   const cookieStore = await cookies();
   const id = cookieStore.get(SESSION_COOKIE)?.value;
   if (!id || !SESSION_ID_PATTERN.test(id)) return null;
+
+  // Wait for a real request. Without this, prefetching a link would run the
+  // code below: Next.js rejects the clock read there, and a prefetch would
+  // count as activity and reset the idle timer.
+  await connection();
 
   const key = redisKey(id);
   const data = await redis.getex<SessionData>(key, {
