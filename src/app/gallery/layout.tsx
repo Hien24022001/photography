@@ -10,7 +10,7 @@ export default function GalleryLayout({ children }: LayoutProps<"/gallery">) {
     <div className="flex flex-1 flex-col bg-slate-50 dark:bg-slate-950">
       <header
         style={{ viewTransitionName: "site-header" }}
-        className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
+        className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-6">
         <Link
           href="/"
           className="flex items-center gap-2.5 font-semibold tracking-tight text-slate-900 dark:text-white"
@@ -29,7 +29,7 @@ export default function GalleryLayout({ children }: LayoutProps<"/gallery">) {
           </button>
         </form>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 sm:px-6">
         {children}
       </main>
     </div>
