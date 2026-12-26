@@ -10,8 +10,8 @@ export type ImageSize = "thumb" | "cover" | "full";
 
 /** Longest edge, in pixels, of the thumbnails served for the grid. */
 export const THUMB_PX = 480;
-/** Longest edge of the large cover photo on the gallery page. */
-export const COVER_PX = 1600;
+/** Longest edge of the screen-sized copy: gallery cover and photo viewer. */
+export const COVER_PX = 2048;
 
 export type DriveImageStream = {
   body: ReadableStream<Uint8Array>;

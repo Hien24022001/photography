@@ -68,7 +68,7 @@ describe("openImage", () => {
     );
     await openImage(ID, "cover", drive, fetchImpl as typeof fetch);
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://lh3.googleusercontent.com/t=s1600",
+      "https://lh3.googleusercontent.com/t=s2048",
     );
   });
 

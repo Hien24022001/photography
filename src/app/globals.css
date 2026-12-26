@@ -51,6 +51,11 @@ input[type="password"]::-ms-clear {
   display: none;
 }
 
+/* No scrolling the page behind an open dialog. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 /* Masonry photo grid (see app/gallery/masonry.tsx). Column widths are in cqw,
    so tile positions scale with the grid itself. */
 .masonry {

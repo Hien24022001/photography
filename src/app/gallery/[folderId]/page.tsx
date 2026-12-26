@@ -11,6 +11,7 @@ import { signedImagePath } from "@/lib/drive/signed-url";
 
 import { Masonry } from "../masonry";
 import { PageTransition, Skeleton } from "../motion";
+import { PhotoButton, PhotoViewer } from "../photo-viewer";
 
 export const metadata = { title: "All photos" };
 
@@ -49,9 +50,15 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   ]);
   const name = folders.find((f) => f.id === folderId)?.name ?? "Gallery";
 
-  const cover = images[0]
-    ? signedImagePath(user.id, images[0].id, "thumb")
-    : null;
+  const photos = images.map((image) => ({
+    id: image.id,
+    name: image.name,
+    orientation: image.orientation,
+    thumbSrc: signedImagePath(user.id, image.id, "thumb"),
+    previewSrc: signedImagePath(user.id, image.id, "cover"),
+    fullSrc: signedImagePath(user.id, image.id, "full"),
+  }));
+  const cover = photos[0]?.thumbSrc;
 
   return (
     <>
@@ -89,26 +96,31 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
         </p>
       ) : (
         <div className="mt-6">
-          <Masonry
-            tiles={images.map((image, i) => ({
-              key: image.id,
-              orientation: image.orientation,
-              content: (
-                <div className="h-full w-full bg-white p-2 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
-                  {/* A plain img: the signed URL needs this browser's session
-                      cookie, which the next/image optimizer would not send. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={signedImagePath(user.id, image.id, "thumb")}
-                    alt={image.name}
-                    loading={i < EAGER_PHOTOS ? "eager" : "lazy"}
-                    decoding="async"
-                    className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
-                  />
-                </div>
-              ),
-            }))}
-          />
+          <PhotoViewer photos={photos}>
+            <Masonry
+              tiles={photos.map((photo, i) => ({
+                key: photo.id,
+                orientation: photo.orientation,
+                content: (
+                  <div className="h-full w-full bg-white p-2 shadow-md shadow-slate-900/10 transition duration-300 hover:shadow-xl motion-safe:hover:-translate-y-1 sm:p-3 dark:bg-slate-800">
+                    <PhotoButton index={i} label={photo.name}>
+                      {/* A plain img: the signed URL needs this browser's
+                          session cookie, which the next/image optimizer would
+                          not send. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.thumbSrc}
+                        alt={photo.name}
+                        loading={i < EAGER_PHOTOS ? "eager" : "lazy"}
+                        decoding="async"
+                        className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
+                      />
+                    </PhotoButton>
+                  </div>
+                ),
+              }))}
+            />
+          </PhotoViewer>
         </div>
       )}
     </>
