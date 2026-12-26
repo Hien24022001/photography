@@ -19,6 +19,15 @@ describe("env", () => {
     expect(env.DATABASE_URL).toBe(valid.DATABASE_URL);
   });
 
+  it("treats blank optional variables as unset", async () => {
+    for (const [k, v] of Object.entries(valid)) vi.stubEnv(k, v);
+    vi.stubEnv("IMAGE_URL_SECRET", "");
+    vi.stubEnv("RESEND_API_KEY", "");
+    const { env } = await import("./env");
+    expect(env.IMAGE_URL_SECRET).toBeUndefined();
+    expect(env.RESEND_API_KEY).toBeUndefined();
+  });
+
   it("names the bad variable but never leaks its value", async () => {
     for (const [k, v] of Object.entries(valid)) vi.stubEnv(k, v);
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "secret-not-a-url");

@@ -3,8 +3,13 @@ import type { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { canViewImage } from "@/lib/drive/access";
 import { ImageNotFoundError, openImage } from "@/lib/drive/image";
+import { verifyImageSignature } from "@/lib/drive/signed-url";
 
-// GET /api/images/:fileId?size=thumb|full
+const THUMB_BROWSER_CACHE_SECONDS = 5 * 60;
+
+// GET /api/images/:fileId?size=thumb|full&exp=<unix seconds>&sig=<signature>
+//
+// Links come from signedImagePath(): time-limited and bound to one user.
 //
 // Streams an image from Drive through our own server, so Drive URLs and
 // credentials never reach the browser.
@@ -20,6 +25,21 @@ export async function GET(
   const sizeParam = request.nextUrl.searchParams.get("size") ?? "thumb";
   if (sizeParam !== "thumb" && sizeParam !== "full") {
     return plain(400, "Invalid size");
+  }
+
+  // The link itself must be fresh and made for this user, file and size: a
+  // copied or guessed URL is rejected before anything else happens.
+  const { searchParams } = request.nextUrl;
+  if (
+    !verifyImageSignature(
+      user.id,
+      fileId,
+      sizeParam,
+      searchParams.get("exp"),
+      searchParams.get("sig"),
+    )
+  ) {
+    return plain(403, "Link invalid or expired");
   }
 
   // Re-checked on every request against the current mappings. Same 404 as a
@@ -40,11 +60,17 @@ export async function GET(
       "Content-Type": image.contentType,
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
-      // Never cached, even by the browser: a saved copy would be shown again
-      // without asking us, so after a logout (or a revoked mapping) the next
-      // person on that browser could still see the image. Every view must
-      // pass the access check above.
-      "Cache-Control": "private, no-store",
+      // Thumbnails may be reused by this browser for a few minutes, so
+      // scrolling and reloading stay fast. That is safe because the URL is
+      // signed for one user, and `Vary: Cookie` keys the saved copy to the
+      // session cookie: after logout or switching accounts it is not reused
+      // and the request reaches the access check. The cost: a mapping removed
+      // while someone has the page open can show already-saved thumbnails for
+      // up to this long. Full-size images are never saved.
+      "Cache-Control":
+        sizeParam === "thumb"
+          ? `private, max-age=${THUMB_BROWSER_CACHE_SECONDS}`
+          : "private, no-store",
       Vary: "Cookie",
     });
     if (image.contentLength) headers.set("Content-Length", image.contentLength);

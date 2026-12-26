@@ -15,6 +15,7 @@
     "redis:check": "tsx scripts/redis-check.ts",
     "drive:check": "tsx scripts/drive-check.ts",
     "admin:create": "tsx scripts/create-admin.ts",
+    "image:url": "tsx scripts/sign-image-url.ts",
     "test": "vitest run"
   },
   "dependencies": {
