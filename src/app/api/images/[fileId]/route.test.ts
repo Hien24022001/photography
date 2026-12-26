@@ -55,6 +55,14 @@ describe("GET /api/images/:fileId", () => {
     expect(openImage).not.toHaveBeenCalled();
   });
 
+  it("fails closed with 502 when the access check can't run", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    canViewImage.mockRejectedValue(new Error("Drive down"));
+    const res = await call();
+    expect(res.status).toBe(502);
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown size", async () => {
     expect((await call("?size=huge")).status).toBe(400);
   });
@@ -65,7 +73,9 @@ describe("GET /api/images/:fileId", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/jpeg");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("cache-control")).toMatch(/^private/);
+    // Never cached by the browser either: see the comment in the route.
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("vary")).toBe("Cookie");
     expect(await res.text()).toBe("img");
   });
 
