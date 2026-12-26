@@ -84,18 +84,6 @@ input[type="password"]::-ms-clear {
     --a: var(--a3);
   }
 }
-@media (min-width: 1024px) {
-  .masonry > ul {
-    --n: 4;
-    height: var(--h4);
-  }
-  .masonry > ul > li {
-    --c: var(--c4);
-    --u: var(--u4);
-    --a: var(--a4);
-  }
-}
-
 /* Page transitions for the gallery (see app/gallery/motion.tsx). Browsers
    without the View Transitions API just swap the content. */
 ::view-transition-old(.nav-forward) {

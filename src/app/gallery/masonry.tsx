@@ -4,7 +4,7 @@ import type { Orientation } from "@/lib/drive/orientation";
 import { layoutMasonry } from "@/lib/gallery/masonry";
 
 // Must match the breakpoints for .masonry in globals.css.
-const COLUMN_COUNTS = [2, 3, 4];
+const COLUMN_COUNTS = [2, 3];
 
 /**
  * A masonry grid positioned entirely by CSS from values worked out here, for
