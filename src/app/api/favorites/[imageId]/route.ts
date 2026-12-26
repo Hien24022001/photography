@@ -1,0 +1,40 @@
+import { getCurrentUser } from "@/lib/auth/dal";
+import { canViewImage } from "@/lib/drive/access";
+import { assertDriveId } from "@/lib/drive/list";
+import { addFavorite } from "@/lib/favorites/store";
+
+// POST /api/favorites/:imageId hearts a photo for the signed-in client.
+export async function POST(
+  _request: Request,
+  ctx: RouteContext<"/api/favorites/[imageId]">,
+) {
+  const user = await getCurrentUser();
+  if (!user) return reply(401, "Unauthorized");
+  if (user.mustChangePassword) return reply(403, "Password change required");
+  // Favorites are a client's selection; the photographer has none.
+  if (user.role !== "client") return reply(403, "Clients only");
+
+  const { imageId } = await ctx.params;
+  try {
+    assertDriveId(imageId);
+  } catch {
+    return reply(404, "Not found");
+  }
+
+  try {
+    // Same 404 for a missing photo and someone else's.
+    if (!(await canViewImage(user, imageId))) return reply(404, "Not found");
+    await addFavorite(user.id, imageId);
+  } catch (e) {
+    console.error("Saving a favorite failed:", e);
+    return reply(502, "Couldn't save");
+  }
+  return reply(204);
+}
+
+function reply(status: number, message?: string) {
+  return new Response(message ?? null, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
