@@ -88,7 +88,7 @@ describe("POST /api/comments", () => {
 });
 
 describe("GET /api/comments", () => {
-  it("lists only a client's own comments", async () => {
+  it("doesn't give a client everyone's comments", async () => {
     const res = await get();
     expect(await res.json()).toEqual([saved]);
     expect(m.listComments).toHaveBeenCalledWith(FILE, {

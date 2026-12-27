@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { comments, users } from "@/db/schema";
@@ -17,14 +17,22 @@ export async function addComment(userId: string, fileId: string, body: string) {
   return { ...comment, author: null };
 }
 
+export type Reader = { readerId: string; everyone: boolean };
+
 /**
- * The notes on a photo, oldest first. Without `everyone`, only the reader's own
- * ever leave the database.
+ * Which notes a reader may see, for queries joined to their authors. Without
+ * `everyone` that is their own and the photographer's replies: another client's
+ * notes never leave the database.
  */
-export async function listComments(
-  fileId: string,
-  { readerId, everyone }: { readerId: string; everyone: boolean },
-) {
+export function visibleTo({ readerId, everyone }: Reader) {
+  return everyone
+    ? undefined
+    : or(eq(comments.userId, readerId), eq(users.role, "admin"));
+}
+
+/** The notes on a photo that the reader may see, oldest first. */
+export async function listComments(fileId: string, reader: Reader) {
+  const { readerId } = reader;
   const rows = await db
     .select({
       id: comments.id,
@@ -36,12 +44,7 @@ export async function listComments(
     })
     .from(comments)
     .innerJoin(users, eq(users.id, comments.userId))
-    .where(
-      and(
-        eq(comments.driveFileId, fileId),
-        everyone ? undefined : eq(comments.userId, readerId),
-      ),
-    )
+    .where(and(eq(comments.driveFileId, fileId), visibleTo(reader)))
     .orderBy(asc(comments.createdAt));
 
   return rows.map(({ userId, email, role, createdAt, ...rest }) => ({
@@ -52,13 +55,17 @@ export async function listComments(
   })) satisfies Comment[];
 }
 
-/** How many notes each of these photos has. Photos with none are left out. */
-export async function countComments(fileIds: string[]) {
+/**
+ * How many notes the reader would see on each of these photos. Photos with none
+ * are left out.
+ */
+export async function countComments(fileIds: string[], reader: Reader) {
   if (fileIds.length === 0) return new Map<string, number>();
   const rows = await db
     .select({ id: comments.driveFileId, total: count() })
     .from(comments)
-    .where(inArray(comments.driveFileId, fileIds))
+    .innerJoin(users, eq(users.id, comments.userId))
+    .where(and(inArray(comments.driveFileId, fileIds), visibleTo(reader)))
     .groupBy(comments.driveFileId);
   return new Map(rows.map((r) => [r.id, r.total]));
 }
