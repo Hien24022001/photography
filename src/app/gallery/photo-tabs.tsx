@@ -8,6 +8,7 @@ import { createFavoriteToggle } from "@/lib/favorites/toggle";
 
 import { DownloadLink } from "./download-link";
 import { FavoriteButton } from "./favorite-button";
+import { GalleryHeader } from "./gallery-header";
 import { Masonry } from "./masonry";
 import { PhotoButton, PhotoViewer } from "./photo-viewer";
 
@@ -40,18 +41,20 @@ async function save(id: string, on: boolean) {
 }
 
 /**
- * The All, Workbook and Edited tabs of a folder. All and Workbook show the same
+ * A folder's header and its All, Workbook and Edited tabs. All and Workbook show the same
  * photos and share one set of hearts, so a change in one is there at once in
  * the other. Edited shows the finished edits, which have no hearts. The tab is
  * kept in the URL (?tab=workbook, ?tab=edited) without asking the server again.
  */
 export function PhotoTabs({
   folderId,
+  name,
   photos,
   editedPhotos,
   favoriteIds,
 }: {
   folderId: string;
+  name: string;
   photos: Photo[];
   editedPhotos: Photo[];
   /** Null for the photographer, who has no hearts and no Workbook. */
@@ -111,8 +114,48 @@ export function PhotoTabs({
     },
   ];
 
+  // Switches tab without asking the server again.
+  const open = (query: string) => {
+    if (query === window.location.search) return;
+    window.history.pushState(null, "", query || window.location.pathname);
+  };
+
+  const notes = editedPhotos.reduce(
+    (sum, photo) => sum + (photo.commentCount ?? 0),
+    0,
+  );
+  const stats = [
+    { query: "", count: photos.length, one: "photo", many: "photos" },
+    ...(favoriteIds
+      ? [
+          {
+            query: "?tab=workbook",
+            count: picks.length,
+            one: "pick",
+            many: "picks",
+          },
+        ]
+      : []),
+    {
+      query: "?tab=edited",
+      count: editedPhotos.length,
+      one: "edited",
+      many: "edited",
+    },
+    // The notes are on the edited photos.
+    ...(notes
+      ? [{ query: "?tab=edited", count: notes, one: "note", many: "notes" }]
+      : []),
+  ];
+
   return (
     <>
+      <GalleryHeader
+        name={name}
+        thumbs={photos.slice(0, 3).map((photo) => photo.thumbSrc)}
+        stats={stats}
+        onOpen={open}
+      />
       <nav aria-label="Gallery tabs" className="mt-6 flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <button
@@ -120,12 +163,7 @@ export function PhotoTabs({
             type="button"
             aria-current={tab.id === current ? "page" : undefined}
             onClick={() => {
-              if (tab.id === current) return;
-              window.history.pushState(
-                null,
-                "",
-                tab.query || window.location.pathname,
-              );
+              if (tab.id !== current) open(tab.query);
             }}
             className="cursor-pointer rounded-full px-5 py-2 text-sm font-semibold tabular-nums text-slate-600 transition hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-[current=page]:cursor-default aria-[current=page]:bg-slate-900 aria-[current=page]:text-white dark:text-slate-300 dark:hover:bg-white/10 dark:aria-[current=page]:bg-white dark:aria-[current=page]:text-slate-900"
           >
@@ -138,8 +176,8 @@ export function PhotoTabs({
           {flagged === 1
             ? "1 edited photo isn't matched to an original."
             : `${flagged} edited photos aren't matched to an original.`}{" "}
-          Clients can&apos;t see unmatched edits. An edit needs the same filename
-          as exactly one original (the extension doesn&apos;t matter).
+          Clients can&apos;t see unmatched edits. An edit needs the same
+          filename as exactly one original (the extension doesn&apos;t matter).
         </p>
       )}
       {/* For clients: the Workbook and Edited tabs, when not empty. */}
