@@ -35,10 +35,7 @@ export function Guide() {
     // Storage can be blocked. Then the button is the only way in, rather than
     // the guide opening on every visit.
     try {
-      if (!localStorage.getItem(SEEN_KEY) && !dialog.current?.open) {
-        dialog.current?.showModal();
-        localStorage.setItem(SEEN_KEY, "1");
-      }
+      if (!localStorage.getItem(SEEN_KEY)) dialog.current?.showModal();
     } catch {}
     // Next.js keeps a page you've left mounted but hidden: close the dialog then.
     const element = dialog.current;
@@ -63,6 +60,13 @@ export function Guide() {
       <dialog
         ref={dialog}
         aria-labelledby="guide-title"
+        // Marked on closing, not on opening: in development React runs the
+        // effect twice, and the second run has to find it still unseen.
+        onClose={() => {
+          try {
+            localStorage.setItem(SEEN_KEY, "1");
+          } catch {}
+        }}
         // A click on the backdrop lands on the dialog itself.
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
