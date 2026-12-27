@@ -4,12 +4,16 @@ const getCurrentUser = vi.fn();
 const canViewFolder = vi.fn();
 const getMappedFolders = vi.fn();
 const listFolderImagesCached = vi.fn();
+const listEditedImagesCached = vi.fn();
 const getFavoriteIds = vi.fn();
 const zipPhotos = vi.fn();
 
 vi.mock("@/lib/auth/dal", () => ({ getCurrentUser }));
 vi.mock("@/lib/drive/access", () => ({ canViewFolder, getMappedFolders }));
-vi.mock("@/lib/drive/cache", () => ({ listFolderImagesCached }));
+vi.mock("@/lib/drive/cache", () => ({
+  listEditedImagesCached,
+  listFolderImagesCached,
+}));
 vi.mock("@/lib/drive/list", () => ({
   assertDriveId: (id: string) => {
     if (id.length < 10) throw new Error("bad id");
@@ -56,10 +60,35 @@ describe("GET /api/folders/:folderId/zip", () => {
     expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
 
+  it("zips the matched edits, holding back the unmatched ones", async () => {
+    listEditedImagesCached.mockResolvedValue([
+      { id: "edit-one", name: "1.png" },
+      { id: "typo", name: "9.jpg" },
+    ]);
+    const res = await call("?set=edited");
+    expect(res.status).toBe(200);
+    expect(zipPhotos).toHaveBeenCalledWith([{ id: "edit-one", name: "1.png" }]);
+    expect(res.headers.get("content-disposition")).toContain(
+      'filename="Wedding - Edited.zip"',
+    );
+  });
+
+  it("returns 404 when there are no edits yet", async () => {
+    listEditedImagesCached.mockResolvedValue([]);
+    expect((await call("?set=edited")).status).toBe(404);
+    expect(zipPhotos).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for the edits of a folder that isn't theirs", async () => {
+    canViewFolder.mockResolvedValue(false);
+    expect((await call("?set=edited")).status).toBe(404);
+    expect(listEditedImagesCached).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["anonymous visitors", null, 401],
     ["a pending password change", { ...client, mustChangePassword: true }, 403],
-    ["the photographer, who has no Workbook", { ...client, role: "admin" }, 404],
+    ["the photographer", { ...client, role: "admin" }, 404],
   ])("refuses %s", async (_name, user, status) => {
     getCurrentUser.mockResolvedValue(user);
     expect((await call()).status).toBe(status);
