@@ -22,6 +22,11 @@ vi.mock("@/lib/favorites/store", () => ({
   getFavoriteIds: m.getFavoriteIds,
 }));
 
+vi.mock("@/lib/i18n/server", async () => {
+  const { en } = await import("@/lib/i18n/en");
+  return { getT: async () => en };
+});
+
 import { completePicks } from "./actions";
 
 beforeEach(() => {

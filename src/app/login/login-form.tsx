@@ -15,12 +15,14 @@ import {
   okBorder,
   submitClass,
 } from "@/components/auth/ui";
+import { useT } from "@/components/i18n/provider";
 
 import { login } from "./actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   const [showPassword, setShowPassword] = useState(false);
+  const t = useT();
 
   const emailErrors = state?.errors?.email;
   const passwordErrors = state?.errors?.password;
@@ -38,7 +40,7 @@ export function LoginForm() {
 
       <div>
         <label htmlFor="email" className={labelClass}>
-          Email
+          {t.email}
         </label>
         <div className="relative">
           <input
@@ -65,7 +67,7 @@ export function LoginForm() {
 
       <div>
         <label htmlFor="password" className={labelClass}>
-          Password
+          {t.password}
         </label>
         <div className="relative">
           <input
@@ -74,7 +76,7 @@ export function LoginForm() {
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             required
-            placeholder="Your password"
+            placeholder={t.login.passwordPlaceholder}
             aria-invalid={!!passwordErrors}
             aria-describedby={passwordErrors ? "password-errors" : undefined}
             className={`peer ${inputBase} pr-12 ${passwordErrors ? errBorder : okBorder}`}
@@ -85,7 +87,9 @@ export function LoginForm() {
           <button
             type="button"
             onClick={() => setShowPassword((s) => !s)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={
+              showPassword ? t.login.hidePassword : t.login.showPassword
+            }
             aria-pressed={showPassword}
             className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-slate-400 transition-colors hover:text-indigo-600 dark:text-slate-500 dark:hover:text-indigo-400"
           >
@@ -97,7 +101,7 @@ export function LoginForm() {
 
       <button type="submit" disabled={pending} className={submitClass}>
         {pending && <Spinner />}
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t.login.signingIn : t.signIn}
       </button>
     </form>
   );

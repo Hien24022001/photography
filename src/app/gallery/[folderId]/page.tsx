@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 
@@ -13,30 +12,16 @@ import { assertDriveId, type DriveImage } from "@/lib/drive/list";
 import { signedImagePath } from "@/lib/drive/signed-url";
 import { getFavoriteIds } from "@/lib/favorites/store";
 import { matchEdits, type Mismatch } from "@/lib/gallery/match";
+import { getT } from "@/lib/i18n/server";
 
-import { Masonry } from "../masonry";
-import { PageTransition, Skeleton } from "../motion";
+import { BackLink } from "../back-link";
+import { FolderSkeleton } from "../folder-skeleton";
+import { PageTransition } from "../motion";
 import { PhotoTabs } from "../photo-tabs";
 
-export const metadata = { title: "Photos" };
-
-// What the photographer is told about an edit with no original to compare with.
-const warnings: Record<Mismatch, string> = {
-  "no-original": "No original has this name",
-  "several-originals": "Several originals have this name",
-};
-
-// Stand-in shapes while the real ones are still unknown.
-const skeletonShapes = [
-  "horizontal",
-  "vertical",
-  "horizontal",
-  "horizontal",
-  "vertical",
-  "horizontal",
-  "horizontal",
-  "vertical",
-] as const;
+export async function generateMetadata() {
+  return { title: (await getT()).titles.photos };
+}
 
 async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   const user = await requireUser();
@@ -59,7 +44,13 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
     user.role === "client" ? getFavoriteIds(user.id) : null,
   ]);
   const folder = folders.find((f) => f.id === folderId);
-  const name = folder?.name ?? "Gallery";
+  const { folder: t } = await getT();
+  const name = folder?.name ?? t.fallbackName;
+  // What the photographer is told about an edit with nothing to compare with.
+  const warnings: Record<Mismatch, string> = {
+    "no-original": t.noOriginal,
+    "several-originals": t.severalOriginals,
+  };
 
   const toPhoto = (image: DriveImage) => ({
     id: image.id,
@@ -107,52 +98,10 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   );
 }
 
-function FolderSkeleton() {
-  return (
-    <div role="status" aria-label="Loading photos">
-      <div className="mt-4 flex items-center gap-6 sm:gap-8">
-        <Skeleton className="ml-2 size-16 rounded-lg sm:size-24" />
-        <div>
-          <Skeleton className="h-9 w-48 rounded-full sm:h-10 sm:w-72" />
-          <Skeleton className="mt-3 h-7 w-56 rounded-full" />
-        </div>
-      </div>
-      <Skeleton className="mt-6 h-16 rounded-3xl sm:h-14 sm:w-96 sm:rounded-full" />
-      <div className="mt-6">
-        <Masonry
-          tiles={skeletonShapes.map((orientation, i) => ({
-            key: String(i),
-            orientation,
-            content: <Skeleton className="h-full w-full" />,
-          }))}
-        />
-      </div>
-    </div>
-  );
-}
-
 export default function FolderPage(props: PageProps<"/gallery/[folderId]">) {
   return (
     <PageTransition>
-      <Link
-        href="/gallery"
-        transitionTypes={["nav-back"]}
-        className="group mt-4 inline-flex items-center gap-2 rounded-full bg-indigo-950 py-2.5 pr-5 pl-4 text-sm font-semibold text-white shadow-md shadow-indigo-950/25 transition hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:ring-1 dark:ring-indigo-700"
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-5 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
-        >
-          <path d="M19 12H5m0 0 6-6m-6 6 6 6" />
-        </svg>
-        All galleries
-      </Link>
+      <BackLink />
       <Suspense
         fallback={
           <ViewTransition exit="slide-down" default="none">

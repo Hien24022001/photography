@@ -36,7 +36,11 @@ export function parseFolderInput(input: string): string | null {
 }
 
 export class FolderUnavailableError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** Which message it is, so it can be shown in another language. */
+    readonly code: "folderNotFound" | "notFolder" | "driveDown",
+  ) {
     super(message);
     this.name = "FolderUnavailableError";
   }
@@ -53,22 +57,30 @@ export async function getFolderInfo(
   assertDriveId(folderId);
   try {
     const res = await withRetry(() =>
-      drive.files.get({ fileId: folderId, fields: "id, name, mimeType, trashed" }),
+      drive.files.get({
+        fileId: folderId,
+        fields: "id, name, mimeType, trashed",
+      }),
     );
     const f = res.data;
-    if (!f.id || !f.name || f.trashed) throw new FolderUnavailableError(NOT_FOUND);
+    if (!f.id || !f.name || f.trashed)
+      throw new FolderUnavailableError(NOT_FOUND, "folderNotFound");
     if (f.mimeType !== FOLDER_MIME) {
-      throw new FolderUnavailableError("That link is a file, not a folder.");
+      throw new FolderUnavailableError(
+        "That link is a file, not a folder.",
+        "notFolder",
+      );
     }
     return { id: f.id, name: f.name };
   } catch (e) {
     if (e instanceof FolderUnavailableError) throw e;
     const status = driveStatus(e);
     if (status === 404 || (status === 403 && !isTransientDriveError(e))) {
-      throw new FolderUnavailableError(NOT_FOUND);
+      throw new FolderUnavailableError(NOT_FOUND, "folderNotFound");
     }
     throw new FolderUnavailableError(
       "Google Drive is not responding. Try again in a moment.",
+      "driveDown",
     );
   }
 }

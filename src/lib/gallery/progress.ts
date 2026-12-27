@@ -1,10 +1,4 @@
-export const STEPS = [
-  "Pick favorites",
-  "Editing",
-  "Ready to download",
-] as const;
-
-/** The step (an index into `STEPS`) a client's shoot is at. */
+/** The step (an index into the dictionaries' `galleries.steps`) of a shoot. */
 export function progressStep({
   picksCompleted,
   edited,

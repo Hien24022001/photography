@@ -2,26 +2,30 @@ import { Suspense } from "react";
 
 import { AuthShell } from "@/components/auth/ui";
 import { requireSignedIn } from "@/lib/auth/guards";
+import { getT } from "@/lib/i18n/server";
 
 import { logout } from "../login/actions";
 import { ChangePasswordForm } from "./change-password-form";
 
-export const metadata = { title: "Choose a new password" };
+export async function generateMetadata() {
+  return { title: (await getT()).titles.changePassword };
+}
 
 async function Content() {
   const user = await requireSignedIn();
+  const t = await getT();
   return (
     <AuthShell
-      title="Choose a new password"
+      title={t.changePassword.title}
       subtitle={
         user.mustChangePassword
-          ? "Your account was set up with a temporary password. Replace it to continue."
-          : "Enter your current password, then choose a new one."
+          ? t.changePassword.temporary
+          : t.changePassword.voluntary
       }
       footer={
         <form action={logout}>
           <button type="submit" className="cursor-pointer underline">
-            Sign out
+            {t.signOut}
           </button>
         </form>
       }

@@ -2,60 +2,22 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ApertureIcon } from "@/components/auth/ui";
-import {
-  CityNight,
-  MountainSunset,
-  OceanDusk,
-  PineForest,
-} from "@/components/home/scenes";
+import { Collage, Features } from "@/components/home/sections";
+import { BrandName } from "@/components/i18n/brand-name";
+import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { getCurrentUser } from "@/lib/auth/dal";
+import { getT } from "@/lib/i18n/server";
 
 import { logout } from "./login/actions";
 
 const primaryBtn =
   "inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 px-6 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/40";
 
-const features = [
-  {
-    title: "Private by design",
-    text: "Only you can open your gallery. No public links, no guessing.",
-    icon: "M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3Z",
-  },
-  {
-    title: "Pick your favourites",
-    text: "Heart the shots you love and build your workbook in a tap.",
-    icon: "M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.4-9.5 9-9.5 9Z",
-  },
-  {
-    title: "Download your edits",
-    text: "See before and after, then take the finished photos home.",
-    icon: "M12 3v12m0 0 4-4m-4 4-4-4M4 20h16",
-  },
-];
-
-function Tile({
-  children,
-  className = "",
-  delay = "0s",
-}: {
-  children: React.ReactNode;
-  className?: string;
-  delay?: string;
-}) {
-  return (
-    <div
-      style={{ animationDelay: delay }}
-      className={`motion-safe:animate-float rounded-2xl bg-white p-1.5 shadow-xl shadow-slate-900/15 ring-1 ring-slate-900/5 dark:bg-slate-800 dark:shadow-black/40 ${className}`}
-    >
-      <div className="h-full w-full overflow-hidden rounded-xl">{children}</div>
-    </div>
-  );
-}
-
 // Auth-dependent parts are async and wrapped in <Suspense> by the page, so the
 // rest of the page prerenders as a static shell (Cache Components requirement).
 async function NavActions() {
   const user = await getCurrentUser();
+  const t = await getT();
   return (
     <nav className="flex items-center gap-2 text-sm font-medium">
       {user ? (
@@ -64,7 +26,7 @@ async function NavActions() {
             type="submit"
             className="cursor-pointer rounded-lg px-4 py-2 text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
           >
-            Sign out
+            {t.signOut}
           </button>
         </form>
       ) : (
@@ -73,7 +35,7 @@ async function NavActions() {
             href="/login"
             className="rounded-lg px-4 py-2 text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
           >
-            Sign in
+            {t.signIn}
           </Link>
         </>
       )}
@@ -83,41 +45,40 @@ async function NavActions() {
 
 async function HeroCopy() {
   const user = await getCurrentUser();
+  const t = await getT();
   return (
     <div>
       <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
         <span className="size-1.5 rounded-full bg-indigo-500" />
-        {user ? "You're signed in" : "Your private photo gallery"}
+        {user ? t.home.signedInBadge : t.home.badge}
       </span>
 
       {user ? (
         <>
           <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
-            Welcome back,{" "}
+            {t.home.welcome}{" "}
             <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
               {user.email}
             </span>
           </h1>
           <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
-            Your gallery is on its way. Soon you&apos;ll browse, favourite and
-            download your photos right here.
+            {t.home.welcomeText}
           </p>
         </>
       ) : (
         <>
           <h1 className="mt-5 text-5xl font-semibold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl dark:text-white">
-            Every frame,{" "}
+            {t.home.heroStart}{" "}
             <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
-              ready to choose.
+              {t.home.heroEnd}
             </span>
           </h1>
           <p className="mt-6 max-w-md text-lg leading-8 text-slate-600 dark:text-slate-400">
-            View your shoot in full quality, pick your favourites and download
-            the finished edits — all in one private place.
+            {t.home.heroText}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login" className={primaryBtn}>
-              Sign in
+              {t.signIn}
             </Link>
           </div>
         </>
@@ -151,15 +112,18 @@ export default function Home() {
           <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/30">
             <ApertureIcon className="size-5" />
           </span>
-          Photo Gallery
+          <BrandName />
         </Link>
-        <Suspense
-          fallback={
-            <div className="h-9 w-44 animate-pulse rounded-lg bg-slate-200/70 dark:bg-slate-800" />
-          }
-        >
-          <NavActions />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <LanguageSwitch />
+          <Suspense
+            fallback={
+              <div className="h-9 w-44 animate-pulse rounded-lg bg-slate-200/70 dark:bg-slate-800" />
+            }
+          >
+            <NavActions />
+          </Suspense>
+        </div>
       </header>
 
       {/* Hero */}
@@ -168,72 +132,10 @@ export default function Home() {
           <HeroCopy />
         </Suspense>
 
-        {/* Collage */}
-        <div
-          aria-label="Sample photos"
-          className="relative mx-auto grid w-full max-w-md grid-cols-2 gap-4 sm:gap-5"
-        >
-          <div className="space-y-4 sm:space-y-5">
-            <Tile className="aspect-[3/4]" delay="0s">
-              <MountainSunset className="h-full w-full" />
-            </Tile>
-            <Tile className="aspect-[4/3]" delay="1.2s">
-              <OceanDusk className="h-full w-full" />
-            </Tile>
-          </div>
-          <div className="mt-10 space-y-4 sm:mt-14 sm:space-y-5">
-            <Tile className="aspect-[4/3]" delay="0.6s">
-              <CityNight className="h-full w-full" />
-            </Tile>
-            <Tile className="aspect-[3/4]" delay="1.8s">
-              <PineForest className="h-full w-full" />
-            </Tile>
-          </div>
-
-          {/* Floating badges */}
-          <div className="absolute -left-4 top-[46%] hidden rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-lg ring-1 ring-slate-900/5 sm:flex sm:items-center sm:gap-2 dark:bg-slate-800 dark:text-slate-100">
-            <span className="text-rose-500">♥</span> 24 favourites
-          </div>
-          <div className="absolute -right-3 bottom-6 hidden rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-lg ring-1 ring-slate-900/5 sm:flex sm:items-center sm:gap-2 dark:bg-slate-800 dark:text-slate-100">
-            <span className="text-emerald-500">✓</span> Edits ready
-          </div>
-        </div>
+        <Collage />
       </main>
 
-      {/* Features */}
-      <section className="relative mx-auto grid w-full max-w-6xl gap-4 px-6 pb-8 pt-6 sm:grid-cols-3">
-        {features.map((f) => (
-          <div
-            key={f.title}
-            className="rounded-2xl border border-slate-200/80 bg-white/70 p-5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/50"
-          >
-            <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.75}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-5"
-              >
-                <path d={f.icon} />
-              </svg>
-            </span>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              {f.title}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
-              {f.text}
-            </p>
-          </div>
-        ))}
-      </section>
-
-      <footer className="relative py-6 text-center text-xs text-slate-400 dark:text-slate-500">
-        Photos shown are illustrations.
-      </footer>
+      <Features />
     </div>
   );
 }

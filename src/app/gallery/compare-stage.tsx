@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useT } from "@/components/i18n/provider";
+
 const KEY_STEP = 5;
 
 const clamp = (value: number) => Math.min(100, Math.max(0, value));
@@ -23,6 +25,8 @@ export function CompareStage({
   const [split, setSplit] = useState(50);
   const [loaded, setLoaded] = useState({ before: false, after: false });
   const [failed, setFailed] = useState(false);
+  const common = useT();
+  const t = common.compare;
 
   function drag(e: React.PointerEvent) {
     const { left, width } = e.currentTarget.getBoundingClientRect();
@@ -33,13 +37,13 @@ export function CompareStage({
     // Most likely the signed link expired while the page was left open.
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-sm text-white/80">
-        <p>We couldn&apos;t load this comparison. Reload the page and try again.</p>
+        <p>{t.failed}</p>
         <button
           type="button"
           className="cursor-pointer rounded-full bg-white px-5 py-2 font-semibold text-slate-900"
           onClick={() => window.location.reload()}
         >
-          Reload
+          {common.reload}
         </button>
       </div>
     );
@@ -51,13 +55,13 @@ export function CompareStage({
     {
       side: "before" as const,
       src: beforeSrc,
-      alt: `${name}, original`,
+      alt: t.altOriginal(name),
       clip: `inset(0 ${100 - split}% 0 0)`,
     },
     {
       side: "after" as const,
       src: afterSrc,
-      alt: `${name}, edited`,
+      alt: t.altEdited(name),
       clip: `inset(0 0 0 ${split}%)`,
     },
   ];
@@ -68,11 +72,11 @@ export function CompareStage({
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Before and after divider"
+      aria-label={t.divider}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(split)}
-      aria-valuetext={`${Math.round(split)}% original`}
+      aria-valuetext={t.original(Math.round(split))}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         drag(e);
@@ -121,14 +125,14 @@ export function CompareStage({
           ↔
         </span>
       </div>
-      <span className={`${labelClass} left-3`}>Before</span>
-      <span className={`${labelClass} right-3`}>After</span>
+      <span className={`${labelClass} left-3`}>{t.before}</span>
+      <span className={`${labelClass} right-3`}>{t.after}</span>
       {!(loaded.before && loaded.after) && (
         <p
           role="status"
           className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-slate-950/70 px-4 py-1.5 text-xs backdrop-blur-md"
         >
-          Loading comparison…
+          {t.loading}
         </p>
       )}
     </div>

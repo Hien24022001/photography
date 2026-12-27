@@ -8,6 +8,8 @@ import {
   okBorder,
   submitClass,
 } from "@/components/auth/ui";
+import { useT } from "@/components/i18n/provider";
+import { welcomeEmail } from "@/lib/welcome-email";
 
 import { createClient, type CreateClientState } from "./actions";
 
@@ -19,21 +21,14 @@ const noticeClass =
 // Opens the photographer's own mail app with the login details filled in.
 // Fallback for when no email provider is configured.
 function mailtoLink(email: string, password: string) {
-  const origin = window.location.origin;
-  const body = [
-    "Hello,",
-    "",
-    "Your photo gallery is ready.",
-    "",
-    `Sign in at: ${origin}/login`,
-    `Email: ${email}`,
-    `Temporary password: ${password}`,
-    "",
-    "You'll be asked to choose your own password the first time you sign in.",
-  ].join("\n");
+  const { subject, text } = welcomeEmail(
+    window.location.origin,
+    email,
+    password,
+  );
   return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(
-    "Your photo gallery login",
-  )}&body=${encodeURIComponent(body)}`;
+    subject,
+  )}&body=${encodeURIComponent(text)}`;
 }
 
 export function ClientTools() {
@@ -41,11 +36,13 @@ export function ClientTools() {
     createClient,
     undefined,
   );
+  const t = useT();
+  const text = t.admin;
 
   return (
     <form action={action} className="space-y-3">
       <label htmlFor="email" className={labelClass}>
-        Create a client account
+        {text.createLabel}
       </label>
       <input
         id="email"
@@ -58,7 +55,7 @@ export function ClientTools() {
         className={`${inputBase} ${okBorder}`}
       />
       <button type="submit" disabled={pending} className={submitClass}>
-        {pending ? "Creating…" : "Create account"}
+        {pending ? text.creating : text.create}
       </button>
       {state?.error && (
         <p role="alert" className={errorClass}>
@@ -68,15 +65,15 @@ export function ClientTools() {
       {state?.created && (
         <div role="status" className={noticeClass}>
           <p>
-            Created <strong>{state.created.email}</strong>.{" "}
+            {text.created} <strong>{state.created.email}</strong>.{" "}
             {state.created.emailed
-              ? "Login details were emailed to them."
+              ? text.emailed
               : state.created.emailError
-                ? `Couldn't email them automatically (${state.created.emailError}).`
-                : "Send them their login details below."}
+                ? text.emailFailed(state.created.emailError)
+                : text.sendYourself}
           </p>
           <p>
-            Temporary password (shown once):{" "}
+            {text.temporaryPassword}{" "}
             <code className="font-mono">{state.created.password}</code>
           </p>
           {!state.created.emailed && (
@@ -84,7 +81,7 @@ export function ClientTools() {
               href={mailtoLink(state.created.email, state.created.password)}
               className="inline-block font-semibold underline underline-offset-2"
             >
-              Email these details from your mail app
+              {text.mailApp}
             </a>
           )}
         </div>

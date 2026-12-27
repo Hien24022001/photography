@@ -13,15 +13,18 @@ import {
   isSafeReturnPath,
 } from "@/lib/auth/return-to";
 import { createSession, deleteSession } from "@/lib/auth/session";
-import { LoginSchema, type LoginFormState } from "@/lib/auth/validation";
+import {
+  LoginSchema,
+  translateErrors,
+  type LoginFormState,
+} from "@/lib/auth/validation";
+import { getT } from "@/lib/i18n/server";
 import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 
 // Verified against when the email doesn't exist, so "unknown user" costs
 // the same time as "wrong password" and can't be told apart by timing.
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword("not-a-real-password"));
-
-const INVALID = "Incorrect email or password.";
 
 export async function login(
   _state: LoginFormState,
@@ -35,7 +38,11 @@ export async function login(
   // First, before any validation or password hashing, so floods stay cheap.
   const limit = await checkRateLimit("login");
   if (!limit.ok) {
-    return { message: tooManyAttemptsMessage(limit.retryAfterSeconds), values };
+    const message = tooManyAttemptsMessage(
+      limit.retryAfterSeconds,
+      await getT(),
+    );
+    return { message, values };
   }
 
   const parsed = LoginSchema.safeParse({
@@ -43,7 +50,12 @@ export async function login(
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return { errors: parsed.error.flatten().fieldErrors, values };
+    const { validation } = await getT();
+    const errors = translateErrors(
+      parsed.error.flatten().fieldErrors,
+      validation,
+    );
+    return { errors, values };
   }
 
   const { email, password } = parsed.data;
@@ -64,7 +76,7 @@ export async function login(
   );
   if (!user || !valid) {
     // Same message either way: don't reveal which emails exist.
-    return { message: INVALID, values };
+    return { message: (await getT()).login.invalid, values };
   }
 
   await createSession({ userId: user.id, role: user.role });

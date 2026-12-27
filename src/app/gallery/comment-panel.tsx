@@ -2,16 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useT } from "@/components/i18n/provider";
 import { MAX_COMMENT_LENGTH, type Comment } from "@/lib/comments/constants";
-
-// One tap writes a common request, ready to send or to add to.
-const IDEAS = [
-  { icon: "☀️", label: "Brighter", text: "Could you make it a bit brighter?" },
-  { icon: "🔥", label: "Warmer", text: "Could the colors be warmer?" },
-  { icon: "✨", label: "Retouch", text: "Could you soften the skin a little?" },
-  { icon: "✂️", label: "Crop", text: "Could you crop it tighter?" },
-  { icon: "😍", label: "Love it", text: "I love this one!" },
-];
 
 // Where the counter appears.
 const NEARLY_FULL = MAX_COMMENT_LENGTH - 200;
@@ -33,6 +25,8 @@ export function CommentPanel({
   initialDraft: string;
   onDraftChange: (text: string) => void;
 }) {
+  const common = useT();
+  const t = common.notes;
   // Null until loaded.
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -99,7 +93,7 @@ export function CommentPanel({
   return (
     // The outer layer is the card's thin gradient edge.
     <section
-      aria-label="Comments"
+      aria-label={t.label}
       // Arrow keys move the text cursor here, not on to another photo.
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -128,13 +122,13 @@ export function CommentPanel({
           />
           <div className="min-w-0 flex-1">
             <h2 className="bg-linear-to-r from-indigo-300 via-violet-200 to-fuchsia-300 bg-clip-text text-base font-semibold text-transparent">
-              Retouch notes
+              {t.title}
             </h2>
             <p className="truncate text-xs text-white/50">{name}</p>
           </div>
           {!!comments?.length && (
             <p className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-white/70">
-              {comments.length} {comments.length === 1 ? "note" : "notes"}
+              {common.count.notes(comments.length)}
             </p>
           )}
         </header>
@@ -142,7 +136,7 @@ export function CommentPanel({
         <div ref={list} className="relative min-h-0 flex-1 overflow-y-auto p-4">
           {loadFailed ? (
             <div className="flex min-h-full flex-col items-center justify-center gap-3 text-center text-sm text-white/70">
-              <p>We couldn&apos;t load your notes.</p>
+              <p>{t.loadFailed}</p>
               <button
                 type="button"
                 className="cursor-pointer rounded-full bg-white px-4 py-1.5 font-semibold text-slate-900"
@@ -151,11 +145,11 @@ export function CommentPanel({
                   setAttempt((n) => n + 1);
                 }}
               >
-                Try again
+                {common.tryAgain}
               </button>
             </div>
           ) : comments === null ? (
-            <div role="status" aria-label="Loading notes" className="space-y-3">
+            <div role="status" aria-label={t.loading} className="space-y-3">
               {["w-3/4", "w-1/2", "w-2/3"].map((width) => (
                 <div
                   key={width}
@@ -182,12 +176,10 @@ export function CommentPanel({
                 <span className="absolute -right-1 -top-1 text-2xl">✨</span>
               </div>
               <p className="text-lg font-semibold">
-                {photographer ? "No notes yet" : "What would make it perfect?"}
+                {photographer ? t.noneTitle : t.askTitle}
               </p>
               <p className="mt-1 max-w-60 text-sm text-white/55">
-                {photographer
-                  ? "Your client hasn't written about this one."
-                  : "Tell your photographer what you'd change, or what you love."}
+                {photographer ? t.noneText : t.askText}
               </p>
             </div>
           ) : (
@@ -214,12 +206,12 @@ export function CommentPanel({
                   </p>
                   {c.earlier && (
                     <p className="mt-1 rounded-full border border-amber-300/40 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-200">
-                      Earlier version
+                      {t.earlier}
                     </p>
                   )}
                   <p className="mt-1 text-[0.7rem] text-white/40 [overflow-wrap:anywhere]">
-                    {c.author ?? "You"} ·{" "}
-                    {new Date(c.createdAt).toLocaleString(undefined, {
+                    {c.author ?? t.you} ·{" "}
+                    {new Date(c.createdAt).toLocaleString(common.dateLocale, {
                       month: "short",
                       day: "numeric",
                       hour: "numeric",
@@ -235,11 +227,11 @@ export function CommentPanel({
         <form onSubmit={send} className="relative flex flex-col gap-2 p-3">
           {/* Requests are the client's to make. */}
           <ul
-            aria-label="Quick requests"
+            aria-label={t.requests}
             hidden={photographer}
             className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap [&[hidden]]:hidden"
           >
-            {IDEAS.map((idea) => (
+            {t.ideas.map((idea) => (
               <li key={idea.label} className="shrink-0">
                 <button
                   type="button"
@@ -255,8 +247,8 @@ export function CommentPanel({
           <div className="flex items-end gap-2 rounded-2xl border border-white/15 bg-white/5 p-1.5 transition focus-within:border-violet-400 focus-within:bg-white/10 focus-within:shadow-lg focus-within:shadow-violet-600/25">
             <textarea
               ref={input}
-              aria-label="Your comment"
-              placeholder={photographer ? "Write a reply…" : "Write a note…"}
+              aria-label={t.input}
+              placeholder={photographer ? t.reply : t.write}
               rows={2}
               maxLength={MAX_COMMENT_LENGTH}
               value={draft}
@@ -272,8 +264,8 @@ export function CommentPanel({
             />
             <button
               type="submit"
-              aria-label={sending ? "Sending" : "Send"}
-              title="Send (Ctrl+Enter)"
+              aria-label={sending ? t.sending : t.send}
+              title={t.sendShortcut}
               disabled={!draft.trim() || sending || comments === null}
               className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-fuchsia-500 shadow-lg shadow-fuchsia-600/30 transition focus-visible:outline-2 focus-visible:outline-white enabled:hover:scale-110 enabled:active:scale-95 disabled:cursor-default disabled:from-white/10 disabled:to-white/10 disabled:text-white/40 disabled:shadow-none"
             >
@@ -293,7 +285,7 @@ export function CommentPanel({
           </div>
           <div className="flex justify-between gap-2 px-1 text-xs empty:hidden">
             <p role="status" className="text-rose-300 empty:hidden">
-              {sendFailed && "Not sent. Try again."}
+              {sendFailed && t.notSent}
             </p>
             {draft.length > NEARLY_FULL && (
               <p className="ml-auto tabular-nums text-white/50">

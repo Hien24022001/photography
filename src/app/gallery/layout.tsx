@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ApertureIcon } from "@/components/auth/ui";
+import { BrandName } from "@/components/i18n/brand-name";
+import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { getCurrentUser } from "@/lib/auth/dal";
 
 import { AccountMenu } from "./account-menu";
@@ -26,12 +28,15 @@ export default function GalleryLayout({ children }: LayoutProps<"/gallery">) {
           <span className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-600/30">
             <ApertureIcon className="size-5" />
           </span>
-          Photo Gallery
+          <BrandName />
         </Link>
         {/* The session is request-time work, so the shell doesn't wait. */}
-        <Suspense fallback={<div className="size-10" />}>
-          <Account />
-        </Suspense>
+        <div className="flex items-center gap-3">
+          <Suspense fallback={<div className="size-10" />}>
+            <Account />
+          </Suspense>
+          <LanguageSwitch />
+        </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 sm:px-6">
         {children}

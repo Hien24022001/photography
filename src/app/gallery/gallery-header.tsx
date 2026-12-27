@@ -2,9 +2,9 @@
 const stackTilts = ["-rotate-12 -translate-x-2", "rotate-12 translate-x-2", ""];
 
 export type Stat = {
-  count: number;
-  one: string;
-  many: string;
+  key: string;
+  /** Such as "3 picks". */
+  text: string;
 };
 
 /**
@@ -50,11 +50,10 @@ export function GalleryHeader({
         <ul className="mt-3 flex flex-wrap gap-2">
           {stats.map((stat) => (
             <li
-              key={stat.one}
-              className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              key={stat.key}
+              className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700 tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <span className="font-bold tabular-nums">{stat.count}</span>{" "}
-              {stat.count === 1 ? stat.one : stat.many}
+              {stat.text}
             </li>
           ))}
         </ul>

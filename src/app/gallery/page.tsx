@@ -10,31 +10,17 @@ import {
 import { signedImagePath } from "@/lib/drive/signed-url";
 import { getFavoriteIds } from "@/lib/favorites/store";
 import { matchEdits } from "@/lib/gallery/match";
+import type { Dictionary } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 
 import { CoverImage } from "./cover-image";
+import { GalleryIntro } from "./gallery-intro";
 import { PageTransition, Skeleton } from "./motion";
 import { ShootDetails } from "./shoot-details";
 
-export const metadata = { title: "Your gallery" };
-
-// What a client can do here, beside the title.
-const actions = [
-  {
-    title: "Pick favorites",
-    text: "Heart the photos you love.",
-    icon: "M12 20s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8 3.1C20 15.4 12 20 12 20Z",
-  },
-  {
-    title: "Ask for changes",
-    text: "Leave a note on any edit.",
-    icon: "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4",
-  },
-  {
-    title: "Download",
-    text: "Keep your finished set.",
-    icon: "M12 4v11m0 0-5-5m5 5 5-5M5 20h14",
-  },
-];
+export async function generateMetadata() {
+  return { title: (await getT()).titles.gallery };
+}
 
 const gridClass = "mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
 
@@ -70,6 +56,7 @@ async function getShoot(
   favoriteIds: Set<string>,
   size: "thumb" | "cover",
 ) {
+  const { count } = await getT();
   try {
     const [images, editedImages] = await Promise.all([
       listFolderImagesCached(folderId),
@@ -92,9 +79,9 @@ async function getShoot(
         .map((image) => signedImagePath(userId, image.id, "thumb")),
       edited,
       summary: [
-        `${images.length} ${images.length === 1 ? "photo" : "photos"}`,
-        picks > 0 && `${picks} ${picks === 1 ? "pick" : "picks"}`,
-        edited > 0 && `${edited} edited`,
+        count.photos(images.length),
+        picks > 0 && count.picks(picks),
+        edited > 0 && count.edited(edited),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -106,13 +93,17 @@ async function getShoot(
 }
 
 /** The card's button: what the client can do next. */
-function nextAction(folder: Folder, edited: number | undefined) {
+function nextAction(
+  folder: Folder,
+  edited: number | undefined,
+  { galleries: t }: Dictionary,
+) {
   const href = `/gallery/${folder.id}`;
-  if (edited) return { href: `${href}?tab=edited`, label: "See your edits" };
+  if (edited) return { href: `${href}?tab=edited`, label: t.seeEdits };
   if (edited === 0 && !folder.picksCompletedAt) {
-    return { href, label: "Choose favorites" };
+    return { href, label: t.choose };
   }
-  return { href, label: "View photos" };
+  return { href, label: t.view };
 }
 
 async function FolderCard({
@@ -127,7 +118,7 @@ async function FolderCard({
   favoriteIds: Set<string>;
 }) {
   const shoot = await getShoot(userId, folder.id, favoriteIds, "thumb");
-  const action = nextAction(folder, shoot?.edited);
+  const action = nextAction(folder, shoot?.edited, await getT());
 
   const card = (
     <Link
@@ -197,7 +188,7 @@ async function FeaturedFolder({
   favoriteIds: Set<string>;
 }) {
   const shoot = await getShoot(userId, folder.id, favoriteIds, "cover");
-  const action = nextAction(folder, shoot?.edited);
+  const action = nextAction(folder, shoot?.edited, await getT());
 
   return (
     <div
@@ -264,13 +255,13 @@ async function FolderList() {
     getFavoriteIds(user.id),
   ]);
   const layout = layoutFor(folders.length);
+  const t = await getT();
 
   return (
     <>
       {folders.length === 0 ? (
         <p className="mt-10 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-          There are no galleries for you yet. Your photographer will add your
-          shoot here.
+          {t.galleries.empty}
         </p>
       ) : (
         <ul className={layout.grid}>
@@ -316,55 +307,7 @@ function ListSkeleton() {
 export default function GalleryPage() {
   return (
     <PageTransition>
-      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-400">
-            Your private collection
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
-            Your{" "}
-            <span className="bg-linear-to-r from-indigo-600 to-fuchsia-500 bg-clip-text text-transparent">
-              gallery
-            </span>
-          </h1>
-          <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
-            Everything from your shoot, in one place.
-          </p>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-3 lg:max-w-2xl lg:flex-1">
-          {actions.map((action) => (
-            <li
-              key={action.title}
-              className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-col dark:border-slate-800 dark:bg-slate-900"
-            >
-              <span
-                aria-hidden
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-950 dark:bg-indigo-950 dark:text-indigo-100"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="size-5"
-                >
-                  <path d={action.icon} />
-                </svg>
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {action.title}
-                </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {action.text}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <GalleryIntro />
       <Suspense
         fallback={
           <ViewTransition exit="slide-down" default="none">

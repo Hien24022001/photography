@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { useT } from "@/components/i18n/provider";
+
 import { reopenPicks, unmapFolder } from "./actions";
 
 export function FolderRow({
@@ -18,6 +20,7 @@ export function FolderRow({
   /** Set once the client has marked their picks complete. */
   picksCompletedOn?: string;
 }) {
+  const { admin: t } = useT();
   return (
     <li className="flex flex-wrap items-center justify-between gap-2">
       <Link
@@ -29,11 +32,7 @@ export function FolderRow({
       <form
         action={unmapFolder}
         onSubmit={(e) => {
-          if (
-            !window.confirm(
-              `Remove "${name}" from ${clientEmail}? They will lose access to it.`,
-            )
-          ) {
+          if (!window.confirm(t.confirmRemove(name, clientEmail))) {
             e.preventDefault();
           }
         }}
@@ -43,22 +42,18 @@ export function FolderRow({
           type="submit"
           className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-slate-900/5 dark:text-rose-400 dark:hover:bg-white/10"
         >
-          Remove
+          {t.remove}
         </button>
       </form>
       {picksCompletedOn && (
         <div className="flex basis-full items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-            ✓ Picks completed {picksCompletedOn}
+            ✓ {t.picksCompleted(picksCompletedOn)}
           </span>
           <form
             action={reopenPicks}
             onSubmit={(e) => {
-              if (
-                !window.confirm(
-                  `Let ${clientEmail} change their picks in "${name}" again?`,
-                )
-              ) {
+              if (!window.confirm(t.confirmReopen(name, clientEmail))) {
                 e.preventDefault();
               }
             }}
@@ -68,7 +63,7 @@ export function FolderRow({
               type="submit"
               className="cursor-pointer rounded-lg px-2 py-1 font-semibold text-indigo-600 transition hover:bg-slate-900/5 dark:text-indigo-400 dark:hover:bg-white/10"
             >
-              Reopen picks
+              {t.reopen}
             </button>
           </form>
         </div>

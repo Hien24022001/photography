@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { useT } from "@/components/i18n/provider";
 import type { Orientation } from "@/lib/drive/orientation";
 import { createFavoriteToggle } from "@/lib/favorites/toggle";
 
@@ -85,6 +86,7 @@ export function PhotoTabs({
     });
   });
 
+  const t = useT();
   const tab = useSearchParams().get("tab");
   // Anything unknown, and the Workbook for someone without one, means All.
   const current =
@@ -94,21 +96,20 @@ export function PhotoTabs({
   const picks = photos.filter((photo) => hearted.has(photo.id));
   const shown = { all: photos, workbook: picks, edited: editedPhotos }[current];
   const empty = {
-    all: "There are no photos here yet.",
-    workbook:
-      "No favorites yet. Tap the heart on a photo in All to add it here.",
-    edited: "No edited photos yet. Finished edits will show up here.",
+    all: t.folder.emptyAll,
+    workbook: t.folder.emptyWorkbook,
+    edited: t.folder.emptyEdited,
   }[current];
   const hearts = favoriteIds !== null && current !== "edited";
   const flagged = shown.filter((photo) => photo.warning).length;
 
   const tabs: Tab[] = [
-    { id: "all", label: "All", query: "" },
+    { id: "all", label: t.folder.all, query: "" },
     ...(favoriteIds
       ? [
           {
             id: "workbook" as const,
-            label: "Workbook",
+            label: t.folder.workbook,
             query: "?tab=workbook",
             count: picks.length,
           },
@@ -116,7 +117,7 @@ export function PhotoTabs({
       : []),
     {
       id: "edited",
-      label: "Edited",
+      label: t.folder.edited,
       query: "?tab=edited",
       count: editedPhotos.length,
     },
@@ -133,24 +134,14 @@ export function PhotoTabs({
     0,
   );
   const stats = [
-    { count: photos.length, one: "photo", many: "photos" },
+    { key: "photos", count: photos.length, label: t.count.photos },
     ...(favoriteIds
-      ? [
-          {
-            count: picks.length,
-            one: "pick",
-            many: "picks",
-          },
-        ]
+      ? [{ key: "picks", count: picks.length, label: t.count.picks }]
       : []),
-    {
-      count: editedPhotos.length,
-      one: "edited",
-      many: "edited",
-    },
+    { key: "edited", count: editedPhotos.length, label: t.count.edited },
     // The notes are on the edited photos.
-    ...(notes ? [{ count: notes, one: "note", many: "notes" }] : []),
-  ];
+    ...(notes ? [{ key: "notes", count: notes, label: t.count.notes }] : []),
+  ].map(({ key, count, label }) => ({ key, text: label(count) }));
 
   return (
     <>
@@ -175,11 +166,7 @@ export function PhotoTabs({
       />
       {flagged > 0 && (
         <p className="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
-          {flagged === 1
-            ? "1 edited photo isn't matched to an original."
-            : `${flagged} edited photos aren't matched to an original.`}{" "}
-          Clients can&apos;t see unmatched edits. An edit needs the same
-          filename as exactly one original (the extension doesn&apos;t matter).
+          {t.folder.unmatched(flagged)}
         </p>
       )}
       {current === "workbook" && shown.length > 0 && (
@@ -233,8 +220,7 @@ export function PhotoTabs({
                         </svg>
                         <span aria-hidden>{photo.commentCount}</span>
                         <span className="sr-only">
-                          {photo.commentCount}{" "}
-                          {photo.commentCount === 1 ? "note" : "notes"}
+                          {t.count.notes(photo.commentCount)}
                         </span>
                       </p>
                     )}

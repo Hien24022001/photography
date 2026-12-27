@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 
+import { useT } from "@/components/i18n/provider";
+
 import { CommentPanel } from "./comment-panel";
 import { CompareStage } from "./compare-stage";
 import { DownloadLink } from "./download-link";
@@ -51,6 +53,7 @@ export function PhotoViewer({
   const [commenting, setCommenting] = useState(false);
   // Unsent text per photo, so stepping away or closing doesn't lose it.
   const [drafts] = useState(() => new Map<string, string>());
+  const { viewer: t } = useT();
 
   function open(i: number) {
     setIndex(i);
@@ -74,7 +77,9 @@ export function PhotoViewer({
   // was opened.
   const grid = useRef<HTMLDivElement>(null);
   function returnTo(i: number) {
-    const tile = grid.current?.querySelector<HTMLElement>(`[data-photo="${i}"]`);
+    const tile = grid.current?.querySelector<HTMLElement>(
+      `[data-photo="${i}"]`,
+    );
     if (!tile) return;
     tile.focus({ preventScroll: true });
     const { top, bottom } = tile.getBoundingClientRect();
@@ -119,7 +124,7 @@ export function PhotoViewer({
       <div ref={grid}>{children}</div>
       <dialog
         ref={dialog}
-        aria-label={photo?.name ?? "Photo"}
+        aria-label={photo?.name ?? t.photo}
         onClose={() => {
           if (index !== null) returnTo(index);
           setIndex(null);
@@ -151,7 +156,7 @@ export function PhotoViewer({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{photo.name}</p>
                 <p className="text-xs tabular-nums text-white/60">
-                  {index! + 1} of {photos.length}
+                  {t.position(index! + 1, photos.length)}
                 </p>
               </div>
               {photo.beforeSrc && (
@@ -161,7 +166,7 @@ export function PhotoViewer({
                   className="h-11 shrink-0 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-white aria-pressed:text-slate-900"
                   onClick={() => setComparing((on) => !on)}
                 >
-                  Before / after
+                  {t.beforeAfter}
                 </button>
               )}
               {photo.commentsFor && (
@@ -171,7 +176,7 @@ export function PhotoViewer({
                   className="h-11 shrink-0 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-white aria-pressed:text-slate-900"
                   onClick={() => setCommenting((on) => !on)}
                 >
-                  Comments
+                  {t.comments}
                 </button>
               )}
               <DownloadLink
@@ -181,7 +186,7 @@ export function PhotoViewer({
               />
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t.close}
                 className={controlClass}
                 onClick={() => dialog.current?.close()}
               >
@@ -215,8 +220,8 @@ export function PhotoViewer({
                 {photos.length > 1 &&
                   (
                     [
-                      [-1, "Previous photo", "‹", "left-3"],
-                      [1, "Next photo", "›", "right-3"],
+                      [-1, t.previous, "‹", "left-3"],
+                      [1, t.next, "›", "right-3"],
                     ] as const
                   ).map(([by, label, arrow, side]) => (
                     <button
@@ -238,9 +243,7 @@ export function PhotoViewer({
                   name={photo.name}
                   thumbSrc={photo.thumbSrc}
                   initialDraft={drafts.get(photo.commentsFor) ?? ""}
-                  onDraftChange={(text) =>
-                    drafts.set(photo.commentsFor!, text)
-                  }
+                  onDraftChange={(text) => drafts.set(photo.commentsFor!, text)}
                 />
               )}
             </div>
@@ -258,7 +261,7 @@ export function PhotoViewer({
                     <button
                       ref={i === index ? current : null}
                       type="button"
-                      aria-label={`Show ${p.name}`}
+                      aria-label={t.show(p.name)}
                       aria-current={i === index}
                       onClick={() => setIndex(i)}
                       className={`block size-14 cursor-pointer overflow-hidden rounded-lg transition sm:size-16 ${
@@ -304,10 +307,11 @@ export function PhotoButton({
   children: React.ReactNode;
 }) {
   const open = useContext(OpenPhoto);
+  const { viewer: t } = useT();
   return (
     <button
       type="button"
-      aria-label={`Open ${label}`}
+      aria-label={t.open(label)}
       data-photo={index}
       onClick={() => open(index)}
       className="group relative block h-full w-full cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 [&>img]:transition [&>img]:duration-700 [&>img]:ease-out motion-safe:hover:[&>img]:scale-110 motion-safe:focus-visible:[&>img]:scale-110"
@@ -330,7 +334,7 @@ export function PhotoButton({
             />
           ))}
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white drop-shadow">
-            View
+            {t.view}
           </span>
         </span>
       </span>

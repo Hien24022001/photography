@@ -1,12 +1,14 @@
 import Link from "next/link";
 
-import { progressStep, STEPS } from "@/lib/gallery/progress";
+import { progressStep } from "@/lib/gallery/progress";
+import { getT } from "@/lib/i18n/server";
 
 /** Where the client's shoot stands, as three steps. */
-function Progress({ current }: { current: number }) {
+async function Progress({ current }: { current: number }) {
+  const { galleries: t } = await getT();
   return (
-    <ol aria-label="Progress" className="flex gap-2">
-      {STEPS.map((step, i) => (
+    <ol aria-label={t.progress} className="flex gap-2">
+      {t.steps.map((step, i) => (
         <li
           key={step}
           aria-current={i === current ? "step" : undefined}
@@ -28,7 +30,7 @@ function Progress({ current }: { current: number }) {
 const MIN_THUMBS = 3;
 
 /** With a folder's cover: its progress and a few more of its photos. */
-export function ShootDetails({
+export async function ShootDetails({
   folderId,
   picksCompleted,
   edited,
@@ -39,6 +41,7 @@ export function ShootDetails({
   edited: number;
   thumbs: string[];
 }) {
+  const { galleries: t } = await getT();
   return (
     <div className="space-y-4">
       <Progress current={progressStep({ picksCompleted, edited })} />
@@ -47,7 +50,7 @@ export function ShootDetails({
         <Link
           href={`/gallery/${folderId}`}
           transitionTypes={["nav-forward"]}
-          aria-label="See all photos"
+          aria-label={t.seeAll}
           className="grid auto-cols-fr grid-flow-col gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600 sm:gap-3"
         >
           {thumbs.map((src) => (

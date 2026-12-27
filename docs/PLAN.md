@@ -165,3 +165,4 @@ Done when: the gallery pages are more useful and attractive, and a client can le
 - US12414: As a client, I want a short guide to the gallery so that I know how to pick favorites, comment and download.
 - US12415: As a client, I want to mark my picks complete, after a confirmation, so that my photographer knows the selection is final. Hearts are then locked until the photographer reopens them.
 - US12416: As a client, I want the gallery page to show where my shoot stands, what is in it and a few of its photos so that I know what to do next.
+- US12417: As a user, I want the app in Vietnamese and English, with Vietnamese by default and a switch in the header, so that I can read it in my own language.

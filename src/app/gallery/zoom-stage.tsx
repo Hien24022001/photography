@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { FIT, clampView, zoomAt, type Size, type View } from "@/lib/gallery/zoom";
+import { useT } from "@/components/i18n/provider";
+import {
+  FIT,
+  clampView,
+  zoomAt,
+  type Size,
+  type View,
+} from "@/lib/gallery/zoom";
 
 export const controlClass =
   "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-xl text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white/10";
@@ -32,6 +39,7 @@ export function ZoomStage({
   thumbSrc: string;
   onSwipe: (by: 1 | -1) => void;
 }) {
+  const t = useT();
   const stage = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(FIT);
   const [image, setImage] = useState<Size | null>(null);
@@ -105,7 +113,10 @@ export function ZoomStage({
     if (pointers.current.size === 0) setMoving(false);
     if (!start || view.scale > 1 || e.type === "pointercancel") return;
     const dx = e.clientX - start.x;
-    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - start.y)) {
+    if (
+      Math.abs(dx) > SWIPE_PX &&
+      Math.abs(dx) > Math.abs(e.clientY - start.y)
+    ) {
       onSwipe(dx < 0 ? 1 : -1);
     }
   }
@@ -114,13 +125,13 @@ export function ZoomStage({
     // Most likely the signed link expired while the page was left open.
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-sm text-white/80">
-        <p>We couldn&apos;t load this photo. Reload the page and try again.</p>
+        <p>{t.viewer.loadFailed}</p>
         <button
           type="button"
           className="cursor-pointer rounded-full bg-white px-5 py-2 font-semibold text-slate-900"
           onClick={() => window.location.reload()}
         >
-          Reload
+          {t.reload}
         </button>
       </div>
     );
@@ -128,11 +139,11 @@ export function ZoomStage({
 
   const zoomed = view.scale > 1;
   const status = !image
-    ? "Loading photo…"
+    ? t.viewer.loading
     : originalFailed
-      ? "Full resolution isn't available for this photo."
+      ? t.viewer.noFull
       : zoomed && !original
-        ? "Sharpening…"
+        ? t.viewer.sharpening
         : null;
   const layerClass = "absolute inset-0 h-full w-full object-contain";
 
@@ -148,9 +159,7 @@ export function ZoomStage({
           e.currentTarget.setPointerCapture(e.pointerId);
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           swipeStart.current =
-            pointers.current.size === 1
-              ? { x: e.clientX, y: e.clientY }
-              : null;
+            pointers.current.size === 1 ? { x: e.clientX, y: e.clientY } : null;
           setMoving(true);
         }}
         onPointerMove={(e) => {
@@ -186,7 +195,11 @@ export function ZoomStage({
         onPointerUp={release}
         onPointerCancel={release}
         className={`absolute inset-0 touch-none select-none overflow-hidden ${
-          zoomed ? (moving ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"
+          zoomed
+            ? moving
+              ? "cursor-grabbing"
+              : "cursor-grab"
+            : "cursor-zoom-in"
         }`}
       >
         <div
@@ -256,7 +269,7 @@ export function ZoomStage({
         <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-slate-950/60 p-1 ring-1 ring-white/15 backdrop-blur-md">
           <button
             type="button"
-            aria-label="Zoom out"
+            aria-label={t.viewer.zoomOut}
             disabled={!zoomed}
             onClick={() => zoomBy(1 / STEP)}
             className={controlClass}
@@ -265,15 +278,15 @@ export function ZoomStage({
           </button>
           <button
             type="button"
-            aria-label="Fit to screen"
+            aria-label={t.viewer.fitScreen}
             onClick={() => setView(FIT)}
             className="w-16 cursor-pointer text-center text-xs font-semibold tabular-nums"
           >
-            {zoomed ? `${Math.round(view.scale * 100)}%` : "Fit"}
+            {zoomed ? `${Math.round(view.scale * 100)}%` : t.viewer.fit}
           </button>
           <button
             type="button"
-            aria-label="Zoom in"
+            aria-label={t.viewer.zoomIn}
             onClick={() => zoomBy(STEP)}
             className={controlClass}
           >

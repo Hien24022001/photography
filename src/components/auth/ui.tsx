@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { LanguageSwitch } from "@/components/i18n/language-switch";
+
 // Shared building blocks for the auth pages (login, change-password).
 // No hooks here, so these work in both server and client components.
 
@@ -111,6 +113,10 @@ export function AuthShell({
       {/* Soft decorative glow behind the card */}
       <div className="pointer-events-none absolute -top-32 left-1/2 size-[36rem] -translate-x-1/2 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-600/20" />
       <div className="pointer-events-none absolute -bottom-40 right-0 size-[28rem] rounded-full bg-fuchsia-400/15 blur-3xl dark:bg-fuchsia-600/15" />
+
+      <div className="absolute top-4 right-4">
+        <LanguageSwitch />
+      </div>
 
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
