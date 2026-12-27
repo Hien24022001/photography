@@ -9,6 +9,7 @@ import { createFavoriteToggle } from "@/lib/favorites/toggle";
 import { DownloadLink } from "./download-link";
 import { FavoriteButton } from "./favorite-button";
 import { GalleryHeader } from "./gallery-header";
+import { Guide } from "./guide";
 import { Masonry } from "./masonry";
 import { PhotoButton, PhotoViewer } from "./photo-viewer";
 import { type Tab, TabBar } from "./tab-bar";
@@ -128,11 +129,10 @@ export function PhotoTabs({
     0,
   );
   const stats = [
-    { query: "", count: photos.length, one: "photo", many: "photos" },
+    { count: photos.length, one: "photo", many: "photos" },
     ...(favoriteIds
       ? [
           {
-            query: "?tab=workbook",
             count: picks.length,
             one: "pick",
             many: "picks",
@@ -140,15 +140,12 @@ export function PhotoTabs({
         ]
       : []),
     {
-      query: "?tab=edited",
       count: editedPhotos.length,
       one: "edited",
       many: "edited",
     },
     // The notes are on the edited photos.
-    ...(notes
-      ? [{ query: "?tab=edited", count: notes, one: "note", many: "notes" }]
-      : []),
+    ...(notes ? [{ count: notes, one: "note", many: "notes" }] : []),
   ];
 
   return (
@@ -157,8 +154,10 @@ export function PhotoTabs({
         name={name}
         thumbs={photos.slice(0, 3).map((photo) => photo.thumbSrc)}
         stats={stats}
-        onOpen={open}
-      />
+      >
+        {/* Written for clients; the photographer has no favorites. */}
+        {favoriteIds !== null && <Guide />}
+      </GalleryHeader>
       <TabBar
         tabs={tabs}
         current={current}
