@@ -2,8 +2,6 @@
 const stackTilts = ["-rotate-12 -translate-x-2", "rotate-12 translate-x-2", ""];
 
 export type Stat = {
-  /** The tab this number leads to. */
-  query: string;
   count: number;
   one: string;
   many: string;
@@ -11,20 +9,18 @@ export type Stat = {
 
 /**
  * The top of a folder's page: a few of its photos in a small stack, its name,
- * and what is in it. Each number opens the tab it counts.
+ * and what is in it.
  */
 export function GalleryHeader({
   name,
   thumbs,
   stats,
-  onOpen,
   children,
 }: {
   name: string;
   /** The first few photos, for the stack. */
   thumbs: string[];
   stats: Stat[];
-  onOpen: (query: string) => void;
   /** Sits at the far end; on a phone, on its own line. */
   children?: React.ReactNode;
 }) {
@@ -53,15 +49,12 @@ export function GalleryHeader({
         </h1>
         <ul className="mt-3 flex flex-wrap gap-2">
           {stats.map((stat) => (
-            <li key={stat.one}>
-              <button
-                type="button"
-                onClick={() => onOpen(stat.query)}
-                className="cursor-pointer rounded-full bg-indigo-100 px-3 py-1 text-sm font-medium text-indigo-950 ring-1 ring-indigo-300 transition hover:bg-indigo-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:bg-indigo-950 dark:text-indigo-100 dark:ring-indigo-700 dark:hover:bg-indigo-900"
-              >
-                <span className="font-bold tabular-nums">{stat.count}</span>{" "}
-                {stat.count === 1 ? stat.one : stat.many}
-              </button>
+            <li
+              key={stat.one}
+              className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <span className="font-bold tabular-nums">{stat.count}</span>{" "}
+              {stat.count === 1 ? stat.one : stat.many}
             </li>
           ))}
         </ul>

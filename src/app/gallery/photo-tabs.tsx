@@ -129,11 +129,10 @@ export function PhotoTabs({
     0,
   );
   const stats = [
-    { query: "", count: photos.length, one: "photo", many: "photos" },
+    { count: photos.length, one: "photo", many: "photos" },
     ...(favoriteIds
       ? [
           {
-            query: "?tab=workbook",
             count: picks.length,
             one: "pick",
             many: "picks",
@@ -141,15 +140,12 @@ export function PhotoTabs({
         ]
       : []),
     {
-      query: "?tab=edited",
       count: editedPhotos.length,
       one: "edited",
       many: "edited",
     },
     // The notes are on the edited photos.
-    ...(notes
-      ? [{ query: "?tab=edited", count: notes, one: "note", many: "notes" }]
-      : []),
+    ...(notes ? [{ count: notes, one: "note", many: "notes" }] : []),
   ];
 
   return (
@@ -158,7 +154,6 @@ export function PhotoTabs({
         name={name}
         thumbs={photos.slice(0, 3).map((photo) => photo.thumbSrc)}
         stats={stats}
-        onOpen={open}
       >
         {/* Written for clients; the photographer has no favorites. */}
         {favoriteIds !== null && <Guide />}
