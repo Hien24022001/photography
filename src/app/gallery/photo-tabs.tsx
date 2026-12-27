@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { Orientation } from "@/lib/drive/orientation";
 import { createFavoriteToggle } from "@/lib/favorites/toggle";
 
+import { CompletePicks } from "./complete-picks";
 import { DownloadLink } from "./download-link";
 import { FavoriteButton } from "./favorite-button";
 import { GalleryHeader } from "./gallery-header";
@@ -51,12 +52,15 @@ async function save(id: string, on: boolean) {
 export function PhotoTabs({
   folderId,
   name,
+  picksCompleted,
   photos,
   editedPhotos,
   favoriteIds,
 }: {
   folderId: string;
   name: string;
+  /** The client has marked their picks final, so hearts can't change. */
+  picksCompleted: boolean;
   photos: Photo[];
   editedPhotos: Photo[];
   /** Null for the photographer, who has no hearts and no Workbook. */
@@ -178,6 +182,13 @@ export function PhotoTabs({
           filename as exactly one original (the extension doesn&apos;t matter).
         </p>
       )}
+      {current === "workbook" && shown.length > 0 && (
+        <CompletePicks
+          folderId={folderId}
+          count={picks.length}
+          completed={picksCompleted}
+        />
+      )}
       {shown.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
           {empty}
@@ -243,7 +254,8 @@ export function PhotoTabs({
                         fullSrc={photo.fullSrc}
                         className="flex size-10 items-center justify-center rounded-full bg-slate-950/45 text-white shadow-md shadow-slate-950/40 transition hover:bg-slate-950/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                       />
-                      {hearts && (
+                      {/* No hearts once the picks are complete. */}
+                      {hearts && !picksCompleted && (
                         <FavoriteButton
                           name={photo.name}
                           on={hearted.has(photo.id)}

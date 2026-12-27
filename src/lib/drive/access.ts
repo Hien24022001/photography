@@ -23,7 +23,11 @@ export async function getMappedFolderIds(userId: string): Promise<string[]> {
  */
 export async function getMappedFolders(userId: string) {
   return db
-    .select({ id: folderMappings.driveFolderId, name: folderMappings.folderName })
+    .select({
+      id: folderMappings.driveFolderId,
+      name: folderMappings.folderName,
+      picksCompletedAt: folderMappings.picksCompletedAt,
+    })
     .from(folderMappings)
     .where(eq(folderMappings.userId, userId))
     .orderBy(asc(folderMappings.folderName));

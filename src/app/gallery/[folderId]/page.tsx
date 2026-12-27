@@ -58,7 +58,8 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
     // Only clients have favorites; the photographer sees no hearts.
     user.role === "client" ? getFavoriteIds(user.id) : null,
   ]);
-  const name = folders.find((f) => f.id === folderId)?.name ?? "Gallery";
+  const folder = folders.find((f) => f.id === folderId);
+  const name = folder?.name ?? "Gallery";
 
   const toPhoto = (image: DriveImage) => ({
     id: image.id,
@@ -98,6 +99,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
       key={folderId}
       folderId={folderId}
       name={name}
+      picksCompleted={!!folder?.picksCompletedAt}
       photos={photos}
       editedPhotos={editedPhotos}
       favoriteIds={favoriteIds && [...favoriteIds]}

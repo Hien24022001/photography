@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/dal";
 import { canViewImage } from "@/lib/drive/access";
 import { assertDriveId } from "@/lib/drive/list";
+import { picksAreLocked } from "@/lib/favorites/lock";
 import { addFavorite, removeFavorite } from "@/lib/favorites/store";
 
 type Context = RouteContext<"/api/favorites/[imageId]">;
@@ -36,6 +37,9 @@ async function change(
   try {
     // Same 404 for a missing photo and someone else's.
     if (!(await canViewImage(user, imageId))) return reply(404, "Not found");
+    if (await picksAreLocked(user.id, imageId)) {
+      return reply(409, "Your picks are complete");
+    }
     await save(user.id, imageId);
   } catch (e) {
     console.error("Saving a favorite failed:", e);

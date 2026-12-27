@@ -8,7 +8,7 @@ const SEEN_KEY = "gallery-guide-seen";
 const steps = [
   {
     title: "Pick your favorites",
-    text: "In All, tap the heart on each photo you love. Your picks are saved in Workbook, and you can tap again to remove one.",
+    text: "In All, tap the heart on each photo you love. Your picks are saved in Workbook. When you're done, complete your picks there.",
   },
   {
     title: "Review your edits",

@@ -5,9 +5,13 @@ const m = vi.hoisted(() => ({
   canViewImage: vi.fn(),
   addFavorite: vi.fn(),
   removeFavorite: vi.fn(),
+  picksAreLocked: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/dal", () => ({ getCurrentUser: m.getCurrentUser }));
+vi.mock("@/lib/favorites/lock", () => ({
+  picksAreLocked: m.picksAreLocked,
+}));
 vi.mock("@/lib/drive/access", () => ({ canViewImage: m.canViewImage }));
 vi.mock("@/lib/favorites/store", () => ({
   addFavorite: m.addFavorite,
@@ -62,6 +66,14 @@ describe("POST /api/favorites/:imageId", () => {
     m.canViewImage.mockResolvedValue(false);
     expect((await post()).status).toBe(404);
     expect(m.addFavorite).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing once the picks are complete", async () => {
+    m.picksAreLocked.mockResolvedValue(true);
+    expect((await post()).status).toBe(409);
+    expect((await del()).status).toBe(409);
+    expect(m.addFavorite).not.toHaveBeenCalled();
+    expect(m.removeFavorite).not.toHaveBeenCalled();
   });
 
   it("saves nothing when access can't be checked", async () => {

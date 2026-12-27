@@ -163,3 +163,5 @@ Done when: the gallery pages are more useful and attractive, and a client can le
 - US12412: As a client, I want attractive tabs, back link and "Download all as zip" button so that the page feels polished and the actions are easy to find.
 - US12413: As a client, I want a tab with fewer than 3 photos to start on the left instead of the middle so that the grid looks the same in every tab.
 - US12414: As a client, I want a short guide to the gallery so that I know how to pick favorites, comment and download.
+- US12415: As a client, I want to mark my picks complete, after a confirmation, so that my photographer knows the selection is final. Hearts are then locked until the photographer reopens them.
+- US12416: As a client, I want the gallery page to show where my shoot stands, what is in it and a few of its photos so that I know what to do next.

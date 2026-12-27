@@ -1,0 +1,1 @@
+ALTER TABLE "folder_mappings" ADD COLUMN "picks_completed_at" timestamp with time zone;

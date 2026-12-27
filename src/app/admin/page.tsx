@@ -27,6 +27,7 @@ async function ClientList() {
         id: folderMappings.id,
         name: folderMappings.folderName,
         driveFolderId: folderMappings.driveFolderId,
+        picksCompletedAt: folderMappings.picksCompletedAt,
       })
       .from(folderMappings)
       .orderBy(asc(folderMappings.createdAt)),
@@ -65,6 +66,10 @@ async function ClientList() {
                     folderId={f.driveFolderId}
                     name={f.name}
                     clientEmail={c.email}
+                    picksCompletedOn={f.picksCompletedAt?.toLocaleDateString(
+                      "en-US",
+                      { dateStyle: "medium", timeZone: "UTC" },
+                    )}
                   />
                 ))}
               </ul>

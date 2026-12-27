@@ -131,6 +131,19 @@ export async function mapFolder(
 
 const MappingId = z.string().uuid();
 
+/** Photographer lets a client change their completed picks again. */
+export async function reopenPicks(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = MappingId.safeParse(formData.get("mappingId"));
+  if (!id.success) return;
+
+  await db
+    .update(folderMappings)
+    .set({ picksCompletedAt: null })
+    .where(eq(folderMappings.id, id.data));
+  revalidatePath("/admin");
+}
+
 /** Photographer revokes one folder from a client. Takes effect on their next request. */
 export async function unmapFolder(formData: FormData): Promise<void> {
   await requireAdmin();
