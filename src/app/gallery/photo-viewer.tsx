@@ -11,6 +11,7 @@ import {
 
 import { CommentPanel } from "./comment-panel";
 import { CompareStage } from "./compare-stage";
+import { DownloadLink } from "./download-link";
 import { ZoomStage, controlClass } from "./zoom-stage";
 
 type Photo = {
@@ -173,6 +174,11 @@ export function PhotoViewer({
                   Comments
                 </button>
               )}
+              <DownloadLink
+                name={photo.name}
+                fullSrc={photo.fullSrc}
+                className={controlClass}
+              />
               <button
                 type="button"
                 aria-label="Close"

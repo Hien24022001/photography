@@ -112,6 +112,34 @@ describe("GET /api/images/:fileId", () => {
     expect(openImage).toHaveBeenCalledWith("file123456789", "full");
   });
 
+  it("sends a download as an attachment under its Drive name", async () => {
+    openImage.mockResolvedValue({
+      body: new Response("img").body,
+      contentType: "image/jpeg",
+      name: 'Hiền "1" (a).jpg',
+    });
+    const res = await call("?size=full&download=1");
+    expect(res.headers.get("content-disposition")).toBe(
+      `attachment; filename="Hi_n _1_ (a).jpg"; filename*=UTF-8''Hi%E1%BB%81n%20%221%22%20%28a%29.jpg`,
+    );
+  });
+
+  it("shows images inline unless a download is asked for", async () => {
+    const res = await call("?size=full");
+    expect(res.headers.get("content-disposition")).toBe("inline");
+  });
+
+  it("only downloads the original", async () => {
+    expect((await call("?size=thumb&download=1")).status).toBe(400);
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
+  it("checks access before a download too", async () => {
+    canViewImage.mockResolvedValue(false);
+    expect((await call("?size=full&download=1")).status).toBe(404);
+    expect(openImage).not.toHaveBeenCalled();
+  });
+
   it("returns 404 when Drive says not found", async () => {
     openImage.mockRejectedValue(new ImageNotFoundError());
     expect((await call()).status).toBe(404);

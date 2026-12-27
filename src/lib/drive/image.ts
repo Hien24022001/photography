@@ -18,6 +18,8 @@ export type DriveImageStream = {
   body: ReadableStream<Uint8Array>;
   contentType: string;
   contentLength?: string;
+  /** The filename in Drive. Only known for the original (size "full"). */
+  name?: string;
 };
 
 /** The file is missing, trashed, not an image, or not visible to the service account. */
@@ -89,7 +91,7 @@ export async function openImage(
     const res = await withRetry(() =>
       drive.files.get({
         fileId,
-        fields: "mimeType, trashed, thumbnailLink",
+        fields: "name, mimeType, trashed, thumbnailLink",
       }),
     );
     meta = res.data;
@@ -117,6 +119,7 @@ export async function openImage(
     return {
       body: toWebStream(res),
       contentType: meta.mimeType,
+      name: size === "full" ? (meta.name ?? undefined) : undefined,
       contentLength: res.headers?.["content-length"] as string | undefined,
     };
   } catch (e) {
