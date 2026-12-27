@@ -21,6 +21,8 @@ type Photo = {
   thumbSrc: string;
   previewSrc: string;
   fullSrc: string;
+  /** Shown on the tile: something about this file needs fixing in Drive. */
+  warning?: string;
 };
 
 async function save(id: string, on: boolean) {
@@ -80,6 +82,7 @@ export function PhotoTabs({
     edited: "No edited photos yet. Finished edits will show up here.",
   }[current];
   const hearts = favoriteIds !== null && current !== "edited";
+  const flagged = shown.filter((photo) => photo.warning).length;
 
   const tabs = [
     { id: "all", label: "All", query: "" },
@@ -121,6 +124,15 @@ export function PhotoTabs({
           </button>
         ))}
       </nav>
+      {flagged > 0 && (
+        <p className="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+          {flagged === 1
+            ? "1 edited photo isn't matched to an original."
+            : `${flagged} edited photos aren't matched to an original.`}{" "}
+          An edit needs the same filename as exactly one original (the extension
+          doesn&apos;t matter).
+        </p>
+      )}
       {shown.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
           {empty}
@@ -148,6 +160,15 @@ export function PhotoTabs({
                         className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
                       />
                     </PhotoButton>
+                    {photo.warning && (
+                      // Lets taps through to the photo underneath.
+                      <p className="pointer-events-none absolute inset-x-1 bottom-1 bg-amber-300/95 px-2 py-1 text-xs font-semibold text-amber-950 sm:inset-x-3 sm:bottom-3">
+                        {photo.warning}
+                        <span className="block truncate font-normal">
+                          {photo.name}
+                        </span>
+                      </p>
+                    )}
                     {hearts && (
                       <FavoriteButton
                         name={photo.name}
