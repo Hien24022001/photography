@@ -1,7 +1,7 @@
 // Illustrated placeholder "photos" for the landing page. Pure SVG, so no image
 // files or licences. Swap for real portfolio images (next/image) when ready.
 
-type SceneProps = { className?: string };
+type SceneProps = { title: string; className?: string };
 
 function Svg({
   children,
@@ -24,10 +24,10 @@ function Svg({
   );
 }
 
-export function MountainSunset({ className }: SceneProps) {
+export function MountainSunset({ title, className }: SceneProps) {
   return (
     <Svg viewBox="0 0 300 400" className={className}>
-      <title>Mountains at sunset</title>
+      <title>{title}</title>
       <defs>
         <linearGradient id="ms-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#3b2a7a" />
@@ -54,10 +54,10 @@ export function MountainSunset({ className }: SceneProps) {
   );
 }
 
-export function OceanDusk({ className }: SceneProps) {
+export function OceanDusk({ title, className }: SceneProps) {
   return (
     <Svg viewBox="0 0 400 300" className={className}>
-      <title>Ocean at dusk</title>
+      <title>{title}</title>
       <defs>
         <linearGradient id="od-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1e1b4b" />
@@ -85,7 +85,7 @@ export function OceanDusk({ className }: SceneProps) {
   );
 }
 
-export function PineForest({ className }: SceneProps) {
+export function PineForest({ title, className }: SceneProps) {
   const tree = (x: number, y: number, s: number, fill: string) => (
     <path
       d={`M${x} ${y} l${-22 * s} ${50 * s} h${14 * s} l${-18 * s} ${40 * s} h${18 * s} v${14 * s} h${16 * s} v${-14 * s} h${18 * s} l${-18 * s} ${-40 * s} h${14 * s}Z`}
@@ -94,7 +94,7 @@ export function PineForest({ className }: SceneProps) {
   );
   return (
     <Svg viewBox="0 0 300 400" className={className}>
-      <title>Pine forest in mist</title>
+      <title>{title}</title>
       <defs>
         <linearGradient id="pf-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#a7f3d0" />
@@ -113,7 +113,7 @@ export function PineForest({ className }: SceneProps) {
   );
 }
 
-export function CityNight({ className }: SceneProps) {
+export function CityNight({ title, className }: SceneProps) {
   const buildings: [number, number, number][] = [
     [10, 150, 40],
     [55, 110, 36],
@@ -127,7 +127,7 @@ export function CityNight({ className }: SceneProps) {
   ];
   return (
     <Svg viewBox="0 0 400 300" className={className}>
-      <title>City skyline at night</title>
+      <title>{title}</title>
       <defs>
         <linearGradient id="cn-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0b1026" />

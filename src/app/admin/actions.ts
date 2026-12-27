@@ -11,8 +11,14 @@ import { generatePassword } from "@/lib/auth/generate-password";
 import { requireAdmin } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
 import { EmailSchema } from "@/lib/auth/validation";
-import { FolderUnavailableError, getFolderInfo, parseFolderInput } from "@/lib/drive/folder";
+import {
+  FolderUnavailableError,
+  getFolderInfo,
+  parseFolderInput,
+} from "@/lib/drive/folder";
 import { sendEmail, welcomeEmail } from "@/lib/email";
+import type { Dictionary } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 
 export type CreateClientState =
   | {
@@ -41,7 +47,11 @@ export async function createClient(
   await requireAdmin();
 
   const parsed = EmailSchema.safeParse(formData.get("email"));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const t = await getT();
+  if (!parsed.success) {
+    const key = parsed.error.issues[0].message;
+    return { error: t.validation[key as "emailInvalid"] ?? key };
+  }
 
   const password = generatePassword();
   const inserted = await db
@@ -55,7 +65,7 @@ export async function createClient(
     .returning({ id: users.id });
 
   if (inserted.length === 0) {
-    return { error: "An account with that email already exists." };
+    return { error: t.admin.errors.accountExists };
   }
 
   revalidatePath("/admin");
@@ -72,9 +82,19 @@ export async function createClient(
       email: parsed.data,
       password,
       emailed: sent.ok,
-      emailError: sent.ok ? undefined : sent.reason,
+      emailError: sent.ok ? undefined : emailError(sent.reason, t),
     },
   };
+}
+
+/** Why the email failed (see lib/email), in the photographer's language. */
+function emailError(reason: string, t: Dictionary) {
+  const { errors } = t.admin;
+  const status = reason.match(/returned (\d+)/)?.[1];
+  if (status) return errors.emailRejected(status);
+  return reason.includes("not configured")
+    ? errors.emailNotConfigured
+    : errors.emailUnreachable;
 }
 
 export type MapFolderState = { error?: string; mapped?: string } | undefined;
@@ -86,13 +106,14 @@ export async function mapFolder(
 ): Promise<MapFolderState> {
   await requireAdmin();
 
+  const { errors } = (await getT()).admin;
   const userId = z.string().uuid().safeParse(formData.get("userId"));
-  if (!userId.success) return { error: "Unknown client." };
+  if (!userId.success) return { error: errors.unknownClient };
 
   const raw = formData.get("folder");
   const folderId = typeof raw === "string" ? parseFolderInput(raw) : null;
   if (!folderId) {
-    return { error: "Paste a Google Drive folder link or its id." };
+    return { error: errors.pasteFolder };
   }
 
   // Only clients get mappings: admins already see everything.
@@ -101,15 +122,17 @@ export async function mapFolder(
     .from(users)
     .where(and(eq(users.id, userId.data), eq(users.role, "client")))
     .limit(1);
-  if (!client) return { error: "Unknown client." };
+  if (!client) return { error: errors.unknownClient };
 
   let folder;
   try {
     folder = await getFolderInfo(folderId);
   } catch (e) {
-    if (e instanceof FolderUnavailableError) return { error: e.message };
+    if (e instanceof FolderUnavailableError) {
+      return { error: errors[e.code] };
+    }
     console.error("Drive folder lookup failed:", e);
-    return { error: "Couldn't check that folder. Try again." };
+    return { error: errors.checkFailed };
   }
 
   const inserted = await db
@@ -122,7 +145,7 @@ export async function mapFolder(
     .onConflictDoNothing()
     .returning({ id: folderMappings.id });
   if (inserted.length === 0) {
-    return { error: "That folder is already mapped to this client." };
+    return { error: errors.alreadyMapped };
   }
 
   revalidatePath("/admin");

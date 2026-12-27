@@ -14,25 +14,24 @@ import {
   okBorder,
   submitClass,
 } from "@/components/auth/ui";
+import { useT } from "@/components/i18n/provider";
 import { PASSWORD_MAX_LENGTH, PASSWORD_RULES } from "@/lib/auth/validation";
 
 import { changePassword } from "./actions";
 
 type FieldName = "currentPassword" | "newPassword" | "confirmPassword";
 
-const fields: {
-  name: FieldName;
-  label: string;
-  autoComplete: string;
-}[] = [
-  { name: "currentPassword", label: "Current password", autoComplete: "current-password" },
-  { name: "newPassword", label: "New password", autoComplete: "new-password" },
-  { name: "confirmPassword", label: "Confirm new password", autoComplete: "new-password" },
+const fields: { name: FieldName; autoComplete: string }[] = [
+  { name: "currentPassword", autoComplete: "current-password" },
+  { name: "newPassword", autoComplete: "new-password" },
+  { name: "confirmPassword", autoComplete: "new-password" },
 ];
 
 export function ChangePasswordForm() {
   const [state, action, pending] = useActionState(changePassword, undefined);
   const [newPassword, setNewPassword] = useState("");
+  const t = useT();
+  const text = t.changePassword;
   // One toggle per field, so revealing one doesn't reveal the others.
   const [visible, setVisible] = useState<Partial<Record<FieldName, boolean>>>(
     {},
@@ -47,11 +46,12 @@ export function ChangePasswordForm() {
     >
       {fields.map((f) => {
         const errors = state?.errors?.[f.name];
+        const label = text[f.name];
         const isNew = f.name === "newPassword";
         return (
           <div key={f.name}>
             <label htmlFor={f.name} className={labelClass}>
-              {f.label}
+              {label}
             </label>
             <div className="relative">
               <input
@@ -80,9 +80,7 @@ export function ChangePasswordForm() {
                   setVisible((v) => ({ ...v, [f.name]: !v[f.name] }))
                 }
                 aria-label={
-                  visible[f.name]
-                    ? `Hide ${f.label.toLowerCase()}`
-                    : `Show ${f.label.toLowerCase()}`
+                  visible[f.name] ? text.hide(label) : text.show(label)
                 }
                 aria-pressed={!!visible[f.name]}
                 className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-slate-400 transition-colors hover:text-indigo-600 dark:text-slate-500 dark:hover:text-indigo-400"
@@ -105,9 +103,9 @@ export function ChangePasswordForm() {
                       }`}
                     >
                       {met ? "✓ " : "• "}
-                      {rule.label}
+                      {t.validation[rule.id]}
                       <span className="sr-only">
-                        {met ? " (met)" : " (not met)"}
+                        {` (${met ? text.met : text.notMet})`}
                       </span>
                     </li>
                   );
@@ -129,7 +127,7 @@ export function ChangePasswordForm() {
 
       <button type="submit" disabled={pending} className={submitClass}>
         {pending && <Spinner />}
-        {pending ? "Saving…" : "Change password"}
+        {pending ? text.saving : text.submit}
       </button>
     </form>
   );

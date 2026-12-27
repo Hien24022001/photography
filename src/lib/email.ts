@@ -1,5 +1,7 @@
 import { env } from "@/lib/env";
 
+export { welcomeEmail } from "./welcome-email";
+
 export type EmailResult = { ok: true } | { ok: false; reason: string };
 
 export function isEmailConfigured(): boolean {
@@ -32,31 +34,17 @@ export async function sendEmail(message: {
     });
     if (!res.ok) {
       // Status only: the response body may echo the recipient or key details.
-      console.error(`Email provider rejected the message (HTTP ${res.status}).`);
-      return { ok: false, reason: `The email provider returned ${res.status}.` };
+      console.error(
+        `Email provider rejected the message (HTTP ${res.status}).`,
+      );
+      return {
+        ok: false,
+        reason: `The email provider returned ${res.status}.`,
+      };
     }
     return { ok: true };
   } catch (err) {
     console.error("Email send failed:", err);
     return { ok: false, reason: "Could not reach the email provider." };
   }
-}
-
-/** The message a new client receives with their temporary login. */
-export function welcomeEmail(origin: string, email: string, password: string) {
-  return {
-    to: email,
-    subject: "Your photo gallery login",
-    text: [
-      "Hello,",
-      "",
-      "Your photo gallery is ready.",
-      "",
-      `Sign in at: ${origin}/login`,
-      `Email: ${email}`,
-      `Temporary password: ${password}`,
-      "",
-      "You'll be asked to choose your own password the first time you sign in.",
-    ].join("\n"),
-  };
 }

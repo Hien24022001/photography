@@ -10,8 +10,10 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { defaultLandingPath } from "@/lib/auth/return-to";
 import {
   ChangePasswordSchema,
+  translateErrors,
   type ChangePasswordFormState,
 } from "@/lib/auth/validation";
+import { getT } from "@/lib/i18n/server";
 import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 
 export async function changePassword(
@@ -23,7 +25,9 @@ export async function changePassword(
 
   const limit = await checkRateLimit("password");
   if (!limit.ok) {
-    return { formError: tooManyAttemptsMessage(limit.retryAfterSeconds) };
+    return {
+      formError: tooManyAttemptsMessage(limit.retryAfterSeconds, await getT()),
+    };
   }
 
   const parsed = ChangePasswordSchema.safeParse({
@@ -32,7 +36,10 @@ export async function changePassword(
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    return { errors: parsed.error.flatten().fieldErrors };
+    const { validation } = await getT();
+    return {
+      errors: translateErrors(parsed.error.flatten().fieldErrors, validation),
+    };
   }
 
   const { currentPassword, newPassword } = parsed.data;
@@ -43,7 +50,8 @@ export async function changePassword(
     .where(eq(users.id, user.id))
     .limit(1);
   if (!row || !(await verifyPassword(currentPassword, row.passwordHash))) {
-    return { errors: { currentPassword: ["Current password is incorrect."] } };
+    const { changePassword: text } = await getT();
+    return { errors: { currentPassword: [text.wrongCurrent] } };
   }
 
   await db

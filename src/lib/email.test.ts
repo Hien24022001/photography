@@ -60,5 +60,6 @@ describe("welcomeEmail", () => {
     expect(m.to).toBe("a@b.com");
     expect(m.text).toContain("https://x.test/login");
     expect(m.text).toContain("Temporary password: Pw1!");
+    expect(m.text).toContain("Mật khẩu tạm: Pw1!");
   });
 });

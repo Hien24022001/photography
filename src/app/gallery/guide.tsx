@@ -2,27 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
+import { useT } from "@/components/i18n/provider";
+
 // Remembered in this browser, so the guide only opens by itself once.
 const SEEN_KEY = "gallery-guide-seen";
-
-const steps = [
-  {
-    title: "Pick your favorites",
-    text: "In All, tap the heart on each photo you love. Your picks are saved in Workbook. When you're done, complete your picks there.",
-  },
-  {
-    title: "Review your edits",
-    text: "Finished photos appear in Edited. Open one and choose Before / after to compare it with the original.",
-  },
-  {
-    title: "Ask for changes",
-    text: "Open an edited photo and write a note to your photographer. Replies show up in the same place.",
-  },
-  {
-    title: "Download",
-    text: "Use the arrow on any photo to save it, or Download all as zip in Workbook and Edited.",
-  },
-];
 
 /**
  * "How it works": a short dialog on what a client can do with their photos.
@@ -30,6 +13,7 @@ const steps = [
  */
 export function Guide() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { guide: t } = useT();
 
   useEffect(() => {
     // Storage can be blocked. Then the button is the only way in, rather than
@@ -55,7 +39,7 @@ export function Guide() {
         >
           ?
         </span>
-        How it works
+        {t.button}
       </button>
       <dialog
         ref={dialog}
@@ -78,10 +62,10 @@ export function Guide() {
             id="guide-title"
             className="text-2xl font-semibold tracking-tight"
           >
-            How it works
+            {t.button}
           </h2>
           <ol className="mt-5 space-y-4">
-            {steps.map((step, i) => (
+            {t.steps.map((step, i) => (
               <li key={step.title} className="flex gap-3">
                 <span
                   aria-hidden
@@ -100,7 +84,7 @@ export function Guide() {
           </ol>
           <form method="dialog" className="mt-6">
             <button className="w-full cursor-pointer rounded-full bg-indigo-950 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:bg-indigo-700 dark:hover:bg-indigo-600">
-              Got it
+              {t.done}
             </button>
           </form>
         </div>

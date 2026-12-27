@@ -6,15 +6,19 @@ import { db } from "@/db";
 import { folderMappings, users } from "@/db/schema";
 import { AuthShell, footerLinkClass, submitClass } from "@/components/auth/ui";
 import { requireAdmin } from "@/lib/auth/guards";
+import { getT } from "@/lib/i18n/server";
 
 import { logout } from "../login/actions";
 import { ClientTools } from "./client-tools";
 import { FolderForm } from "./folder-form";
 import { FolderRow } from "./folder-row";
 
-export const metadata = { title: "Admin" };
+export async function generateMetadata() {
+  return { title: (await getT()).titles.admin };
+}
 
 async function ClientList() {
+  const t = await getT();
   const [clients, mappings] = await Promise.all([
     db
       .select({ id: users.id, email: users.email })
@@ -36,7 +40,7 @@ async function ClientList() {
   if (clients.length === 0) {
     return (
       <p className="text-sm text-slate-500 dark:text-slate-400">
-        No clients yet.
+        {t.admin.noClients}
       </p>
     );
   }
@@ -55,7 +59,7 @@ async function ClientList() {
             </p>
             {folders.length === 0 ? (
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                No folders yet. This client sees nothing.
+                {t.admin.noFolders}
               </p>
             ) : (
               <ul className="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300">
@@ -67,7 +71,7 @@ async function ClientList() {
                     name={f.name}
                     clientEmail={c.email}
                     picksCompletedOn={f.picksCompletedAt?.toLocaleDateString(
-                      "en-US",
+                      t.dateLocale,
                       { dateStyle: "medium", timeZone: "UTC" },
                     )}
                   />
@@ -84,24 +88,25 @@ async function ClientList() {
 
 async function AdminContent() {
   const user = await requireAdmin();
+  const t = await getT();
   return (
     <AuthShell
-      title="Admin"
-      subtitle={`Signed in as ${user.email}. Onboard a client below.`}
+      title={t.admin.title}
+      subtitle={t.admin.subtitle(user.email)}
       footer={
         <Link href="/" className={footerLinkClass}>
-          Back to home
+          {t.admin.home}
         </Link>
       }
     >
       <ClientTools />
       <h2 className="mt-8 mb-3 text-sm font-semibold text-slate-900 dark:text-white">
-        Clients and folders
+        {t.admin.clientsHeading}
       </h2>
       <ClientList />
       <form action={logout} className="mt-8">
         <button type="submit" className={submitClass}>
-          Sign out
+          {t.signOut}
         </button>
       </form>
     </AuthShell>

@@ -1,13 +1,15 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AuthShell } from "@/components/auth/ui";
 import { defaultLandingPath } from "@/lib/auth/return-to";
 import { getSession } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 
-import { LoginForm } from "./login-form";
+import { LoginScreen } from "./login-screen";
 
-export const metadata = { title: "Sign in" };
+export async function generateMetadata() {
+  return { title: (await getT()).titles.signIn };
+}
 
 // Reading the session is request-time work, so it lives in its own Suspense
 // boundary and the rest of the page stays part of the static shell.
@@ -19,15 +21,10 @@ async function RedirectIfSignedIn() {
 
 export default function LoginPage() {
   return (
-    <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to view your gallery."
-      footer="Accounts are created by your photographer. Check your email for your login details."
-    >
+    <LoginScreen>
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>
-      <LoginForm />
-    </AuthShell>
+    </LoginScreen>
   );
 }

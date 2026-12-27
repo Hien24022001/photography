@@ -1,3 +1,5 @@
+import { useT } from "@/components/i18n/provider";
+
 export type TabId = "all" | "workbook" | "edited";
 
 export type Tab = {
@@ -49,10 +51,11 @@ export function TabBar({
   zipHref?: string;
 }) {
   const index = tabs.findIndex((tab) => tab.id === current);
+  const { folder: t } = useT();
 
   return (
     <div className="mt-6 flex flex-col gap-1.5 rounded-3xl border border-indigo-950 bg-indigo-950 p-1.5 shadow-lg shadow-indigo-950/25 sm:flex-row sm:items-center sm:justify-between sm:rounded-full dark:border-indigo-700">
-      <nav aria-label="Gallery tabs" className="sm:min-w-96">
+      <nav aria-label={t.tabs} className="sm:min-w-96">
         {/* Equal columns, so the highlight can slide by its own width. */}
         <div className="relative grid auto-cols-fr grid-flow-col">
           <span
@@ -99,7 +102,7 @@ export function TabBar({
             path="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"
             className="size-4 motion-safe:group-hover:animate-bounce"
           />
-          Download all as zip
+          {t.zip}
         </a>
       )}
     </div>

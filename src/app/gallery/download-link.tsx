@@ -1,3 +1,5 @@
+import { useT } from "@/components/i18n/provider";
+
 /**
  * Saves a photo's original file. The server checks access and names the file;
  * the look comes from where the link sits.
@@ -12,12 +14,13 @@ export function DownloadLink({
   fullSrc: string;
   className: string;
 }) {
+  const { folder: t } = useT();
   return (
     <a
       href={`${fullSrc}&download=1`}
       download={name}
-      aria-label={`Download ${name}`}
-      title="Download"
+      aria-label={t.download(name)}
+      title={t.downloadTitle}
       className={className}
     >
       <svg

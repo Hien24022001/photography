@@ -2,28 +2,26 @@ import { z } from "zod";
 
 // Single source of truth: the server enforces these, and the change-password form
 // uses the same list for its live checklist.
+//
+// Messages are keys into the dictionaries' `validation` (see lib/i18n).
 export const PASSWORD_MAX_LENGTH = 128; // also bounds hashing cost
 
 export const PASSWORD_RULES = [
   {
     id: "length",
-    label: "At least 10 characters",
     test: (p: string) => p.length >= 10,
   },
   {
     id: "lower",
-    label: "One lowercase letter",
     test: (p: string) => /[a-z]/.test(p),
   },
   {
     id: "upper",
-    label: "One uppercase letter",
     test: (p: string) => /[A-Z]/.test(p),
   },
-  { id: "number", label: "One number", test: (p: string) => /[0-9]/.test(p) },
+  { id: "number", test: (p: string) => /[0-9]/.test(p) },
   {
     id: "special",
-    label: "One special character (e.g. ! @ # $ %)",
     test: (p: string) => /[^A-Za-z0-9\s]/.test(p),
   },
 ] as const;
@@ -32,19 +30,16 @@ export const EmailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .max(254, "Email must be at most 254 characters.")
-  .pipe(z.email("Enter a valid email address."));
+  .max(254, "emailTooLong")
+  .pipe(z.email("emailInvalid"));
 
 export const PasswordSchema = z
   .string()
-  .max(
-    PASSWORD_MAX_LENGTH,
-    `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`,
-  )
+  .max(PASSWORD_MAX_LENGTH, "passwordTooLong")
   .superRefine((value, ctx) => {
     for (const rule of PASSWORD_RULES) {
       if (!rule.test(value)) {
-        ctx.addIssue({ code: "custom", message: rule.label });
+        ctx.addIssue({ code: "custom", message: rule.id });
       }
     }
   });
@@ -53,8 +48,8 @@ export const ChangePasswordSchema = z
   .object({
     currentPassword: z
       .string()
-      .min(1, "Enter your current password.")
-      .max(PASSWORD_MAX_LENGTH, "Enter your current password."),
+      .min(1, "enterCurrent")
+      .max(PASSWORD_MAX_LENGTH, "enterCurrent"),
     newPassword: PasswordSchema,
     confirmPassword: z.string(),
   })
@@ -63,14 +58,14 @@ export const ChangePasswordSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["confirmPassword"],
-        message: "Passwords don't match.",
+        message: "mismatch",
       });
     }
     if (v.currentPassword === v.newPassword) {
       ctx.addIssue({
         code: "custom",
         path: ["newPassword"],
-        message: "Choose a password different from your current one.",
+        message: "samePassword",
       });
     }
   });
@@ -78,11 +73,11 @@ export const ChangePasswordSchema = z
 // Login only checks presence: complexity rules apply when a password is set,
 // and must not reveal anything about what a valid password looks like.
 export const LoginSchema = z.object({
-  email: z.string().trim().toLowerCase().min(1, "Enter your email."),
+  email: z.string().trim().toLowerCase().min(1, "enterEmail"),
   password: z
     .string()
-    .min(1, "Enter your password.")
-    .max(PASSWORD_MAX_LENGTH, "Enter your password."),
+    .min(1, "enterPassword")
+    .max(PASSWORD_MAX_LENGTH, "enterPassword"),
 });
 
 export type LoginFormState =
@@ -105,3 +100,16 @@ export type ChangePasswordFormState =
       formError?: string;
     }
   | undefined;
+
+/** Turns the keys a failed parse reports into text. */
+export function translateErrors<T extends Record<string, string[] | undefined>>(
+  errors: T,
+  messages: Record<string, string>,
+): T {
+  return Object.fromEntries(
+    Object.entries(errors).map(([field, keys]) => [
+      field,
+      keys?.map((key) => messages[key] ?? key),
+    ]),
+  ) as T;
+}

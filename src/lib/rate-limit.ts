@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { headers } from "next/headers";
 
+import { en, type Dictionary } from "@/lib/i18n/en";
 import { redis } from "@/lib/redis";
 
 // Per client IP. Generous enough for a family sharing a connection, tight
@@ -80,11 +81,9 @@ export async function checkRateLimit(
 }
 
 /** "Too many attempts" message with a human-friendly wait time. */
-export function tooManyAttemptsMessage(retryAfterSeconds: number): string {
-  const minutes = Math.ceil(retryAfterSeconds / 60);
-  const wait =
-    retryAfterSeconds < 60
-      ? `${retryAfterSeconds} second${retryAfterSeconds === 1 ? "" : "s"}`
-      : `${minutes} minute${minutes === 1 ? "" : "s"}`;
-  return `Too many attempts. Please try again in ${wait}.`;
+export function tooManyAttemptsMessage(
+  retryAfterSeconds: number,
+  t: Pick<Dictionary, "tooManyAttempts"> = en,
+): string {
+  return t.tooManyAttempts(retryAfterSeconds);
 }
