@@ -7,6 +7,7 @@ import { isTransientDriveError } from "./retry";
 import {
   assertDriveId,
   getFolderSummary,
+  listEditedImages,
   listFolderImages,
   type DriveImage,
   type FolderSummary,
@@ -28,6 +29,9 @@ export const STALE_TTL_SECONDS = 24 * 60 * 60;
 export const listingKey = (folderId: string) => `drive:list:${folderId}`;
 export const staleListingKey = (folderId: string) =>
   `drive:list:stale:${folderId}`;
+export const editedKey = (folderId: string) => `drive:edited:${folderId}`;
+export const staleEditedKey = (folderId: string) =>
+  `drive:edited:stale:${folderId}`;
 export const summaryKey = (folderId: string) => `drive:summary:${folderId}`;
 export const staleSummaryKey = (folderId: string) =>
   `drive:summary:stale:${folderId}`;
@@ -56,6 +60,26 @@ export async function listFolderImagesCached(
     isValid: (v): v is DriveImage[] => Array.isArray(v),
     load: () =>
       listFolderImages(folderId, drive, (files) => rememberFiles(files, redis)),
+  });
+}
+
+/**
+ * `listEditedImages`, cached the same way: a newly uploaded edit appears within
+ * `LISTING_TTL_SECONDS`, with nothing for the photographer to press.
+ */
+export async function listEditedImagesCached(
+  folderId: string,
+  { drive, redis = defaultRedis }: Deps = {},
+): Promise<DriveImage[]> {
+  assertDriveId(folderId);
+  return cached({
+    redis,
+    folderId,
+    key: editedKey(folderId),
+    staleKey: staleEditedKey(folderId),
+    isValid: (v): v is DriveImage[] => Array.isArray(v),
+    load: () =>
+      listEditedImages(folderId, drive, (files) => rememberFiles(files, redis)),
   });
 }
 

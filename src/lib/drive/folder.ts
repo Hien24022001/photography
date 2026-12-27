@@ -1,10 +1,8 @@
 import type { drive_v3 } from "@googleapis/drive";
 
 import { getDriveClient } from "./client";
-import { assertDriveId } from "./list";
+import { assertDriveId, FOLDER_MIME } from "./list";
 import { driveStatus, isTransientDriveError, withRetry } from "./retry";
-
-const FOLDER_MIME = "application/vnd.google-apps.folder";
 
 /**
  * Accepts what a photographer is likely to paste: a Drive folder link
