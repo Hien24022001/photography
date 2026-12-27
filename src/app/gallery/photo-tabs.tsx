@@ -142,11 +142,12 @@ export function PhotoTabs({
           as exactly one original (the extension doesn&apos;t matter).
         </p>
       )}
-      {current === "workbook" && picks.length > 0 && (
+      {/* For clients: the Workbook and Edited tabs, when not empty. */}
+      {favoriteIds !== null && current !== "all" && shown.length > 0 && (
         // Saved as a file by the server's headers. `download` keeps the page in
         // place if the server answers with an error instead.
         <a
-          href={`/api/folders/${folderId}/zip?set=workbook`}
+          href={`/api/folders/${folderId}/zip?set=${current}`}
           download
           className="mt-4 inline-block rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-white/10"
         >
