@@ -5,8 +5,11 @@ import { Suspense, ViewTransition } from "react";
 import { footerLinkClass } from "@/components/auth/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { canViewFolder, getMappedFolders } from "@/lib/drive/access";
-import { listFolderImagesCached } from "@/lib/drive/cache";
-import { assertDriveId } from "@/lib/drive/list";
+import {
+  listEditedImagesCached,
+  listFolderImagesCached,
+} from "@/lib/drive/cache";
+import { assertDriveId, type DriveImage } from "@/lib/drive/list";
 import { signedImagePath } from "@/lib/drive/signed-url";
 import { getFavoriteIds } from "@/lib/favorites/store";
 
@@ -41,22 +44,24 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   }
   if (!(await canViewFolder(user, folderId))) notFound();
 
-  const [folders, images, favoriteIds] = await Promise.all([
+  const [folders, images, edited, favoriteIds] = await Promise.all([
     getMappedFolders(user.id),
     listFolderImagesCached(folderId),
+    listEditedImagesCached(folderId),
     // Only clients have favorites; the photographer sees no hearts.
     user.role === "client" ? getFavoriteIds(user.id) : null,
   ]);
   const name = folders.find((f) => f.id === folderId)?.name ?? "Gallery";
 
-  const photos = images.map((image) => ({
+  const toPhoto = (image: DriveImage) => ({
     id: image.id,
     name: image.name,
     orientation: image.orientation,
     thumbSrc: signedImagePath(user.id, image.id, "thumb"),
     previewSrc: signedImagePath(user.id, image.id, "cover"),
     fullSrc: signedImagePath(user.id, image.id, "full"),
-  }));
+  });
+  const photos = images.map(toPhoto);
   const cover = photos[0]?.thumbSrc;
 
   return (
@@ -85,6 +90,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
         // Another folder starts over with its own hearts.
         key={folderId}
         photos={photos}
+        editedPhotos={edited.map(toPhoto)}
         favoriteIds={favoriteIds && [...favoriteIds]}
       />
     </>
