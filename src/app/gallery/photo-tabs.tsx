@@ -9,6 +9,7 @@ import { createFavoriteToggle } from "@/lib/favorites/toggle";
 import { DownloadLink } from "./download-link";
 import { FavoriteButton } from "./favorite-button";
 import { GalleryHeader } from "./gallery-header";
+import { Guide } from "./guide";
 import { Masonry } from "./masonry";
 import { PhotoButton, PhotoViewer } from "./photo-viewer";
 import { type Tab, TabBar } from "./tab-bar";
@@ -158,7 +159,10 @@ export function PhotoTabs({
         thumbs={photos.slice(0, 3).map((photo) => photo.thumbSrc)}
         stats={stats}
         onOpen={open}
-      />
+      >
+        {/* Written for clients; the photographer has no favorites. */}
+        {favoriteIds !== null && <Guide />}
+      </GalleryHeader>
       <TabBar
         tabs={tabs}
         current={current}

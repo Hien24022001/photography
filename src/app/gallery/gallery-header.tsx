@@ -18,15 +18,18 @@ export function GalleryHeader({
   thumbs,
   stats,
   onOpen,
+  children,
 }: {
   name: string;
   /** The first few photos, for the stack. */
   thumbs: string[];
   stats: Stat[];
   onOpen: (query: string) => void;
+  /** Sits at the far end; on a phone, on its own line. */
+  children?: React.ReactNode;
 }) {
   return (
-    <header className="mt-4 flex items-center gap-6 sm:gap-8">
+    <header className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4 sm:gap-x-8">
       {thumbs.length > 0 && (
         <div aria-hidden className="relative ml-2 size-16 shrink-0 sm:size-24">
           {thumbs
@@ -44,7 +47,7 @@ export function GalleryHeader({
             ))}
         </div>
       )}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <h1 className="break-words text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
           {name}
         </h1>
@@ -63,6 +66,8 @@ export function GalleryHeader({
           ))}
         </ul>
       </div>
+      {/* A whole line on a phone, or it squeezes the name beside it. */}
+      {children && <div className="basis-full sm:basis-auto">{children}</div>}
     </header>
   );
 }
