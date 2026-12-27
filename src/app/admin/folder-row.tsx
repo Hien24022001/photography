@@ -1,19 +1,28 @@
 "use client";
 
+import Link from "next/link";
+
 import { unmapFolder } from "./actions";
 
 export function FolderRow({
   mappingId,
+  folderId,
   name,
   clientEmail,
 }: {
   mappingId: string;
+  folderId: string;
   name: string;
   clientEmail: string;
 }) {
   return (
     <li className="flex items-center justify-between gap-2">
-      <span className="min-w-0 break-words">📁 {name}</span>
+      <Link
+        href={`/gallery/${folderId}?tab=edited`}
+        className="min-w-0 break-words underline-offset-4 hover:underline"
+      >
+        📁 {name}
+      </Link>
       <form
         action={unmapFolder}
         onSubmit={(e) => {

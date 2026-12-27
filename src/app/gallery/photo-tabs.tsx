@@ -25,6 +25,8 @@ type Photo = {
   beforeSrc?: string;
   /** Drive file id, set when the visitor can comment on this photo. */
   commentsFor?: string;
+  /** Shown on the photographer's tiles. */
+  commentCount?: number;
   /** Shown on the tile: something about this file needs fixing in Drive. */
   warning?: string;
 };
@@ -144,7 +146,12 @@ export function PhotoTabs({
       ) : (
         <div className="mt-6">
           {/* Keyed, so each tab gets a viewer of its own photos. */}
-          <PhotoViewer key={current} photos={shown}>
+          <PhotoViewer
+            key={current}
+            photos={shown}
+            // Only the photographer has no favorites.
+            photographer={favoriteIds === null}
+          >
             <Masonry
               tiles={shown.map((photo, i) => ({
                 key: photo.id,
@@ -164,6 +171,23 @@ export function PhotoTabs({
                         className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
                       />
                     </PhotoButton>
+                    {!!photo.commentCount && (
+                      <p className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-linear-to-br from-indigo-600 to-fuchsia-600 p-2 text-xs font-semibold leading-none tabular-nums text-white shadow-md sm:left-4 sm:top-4">
+                        <svg
+                          aria-hidden
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="size-3"
+                        >
+                          <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                        </svg>
+                        <span aria-hidden>{photo.commentCount}</span>
+                        <span className="sr-only">
+                          {photo.commentCount}{" "}
+                          {photo.commentCount === 1 ? "note" : "notes"}
+                        </span>
+                      </p>
+                    )}
                     {photo.warning && (
                       // Lets taps through to the photo underneath.
                       <p className="pointer-events-none absolute inset-x-1 bottom-1 bg-amber-300/95 px-2 py-1 text-xs font-semibold text-amber-950 sm:inset-x-3 sm:bottom-3">

@@ -4,6 +4,7 @@ import { Suspense, ViewTransition } from "react";
 
 import { footerLinkClass } from "@/components/auth/ui";
 import { requireUser } from "@/lib/auth/guards";
+import { countComments } from "@/lib/comments/store";
 import { canViewFolder, getMappedFolders } from "@/lib/drive/access";
 import {
   listEditedImagesCached,
@@ -69,6 +70,11 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
     fullSrc: signedImagePath(user.id, image.id, "full"),
   });
   const photos = images.map(toPhoto);
+  // The photographer sees which edits have notes waiting inside.
+  const commentCounts =
+    user.role === "admin"
+      ? await countComments(edited.map((image) => image.id))
+      : null;
   const matches = matchEdits(images, edited);
   // An unmatched edit is a naming mistake only the photographer can fix: they
   // see it with a warning, and the client doesn't get it until it is renamed.
@@ -82,7 +88,8 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           ? signedImagePath(user.id, originalId, "cover")
           : undefined,
         warning: mismatch ? warnings[mismatch] : undefined,
-        commentsFor: user.role === "client" ? image.id : undefined,
+        commentsFor: image.id,
+        commentCount: commentCounts?.get(image.id),
       },
     ];
   });
