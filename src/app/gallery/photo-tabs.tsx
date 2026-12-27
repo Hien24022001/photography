@@ -23,6 +23,8 @@ type Photo = {
   fullSrc: string;
   /** The original of an edited photo, for the before/after view. */
   beforeSrc?: string;
+  /** Drive file id, set when the visitor can comment on this photo. */
+  commentsFor?: string;
   /** Shown on the tile: something about this file needs fixing in Drive. */
   warning?: string;
 };

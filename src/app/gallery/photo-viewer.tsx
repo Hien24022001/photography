@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { CommentPanel } from "./comment-panel";
 import { CompareStage } from "./compare-stage";
 import { ZoomStage, controlClass } from "./zoom-stage";
 
@@ -21,6 +22,8 @@ type Photo = {
   fullSrc: string;
   /** The original of an edited photo, to compare it with. */
   beforeSrc?: string;
+  /** Drive file id of a photo that takes comments. */
+  commentsFor?: string;
 };
 
 const OpenPhoto = createContext<(index: number) => void>(() => {});
@@ -42,6 +45,9 @@ export function PhotoViewer({
   const photo = index === null ? undefined : photos[index];
   // Stays on while stepping through photos, until the viewer is closed.
   const [comparing, setComparing] = useState(false);
+  const [commenting, setCommenting] = useState(false);
+  // Unsent text per photo, so stepping away or closing doesn't lose it.
+  const [drafts] = useState(() => new Map<string, string>());
 
   function open(i: number) {
     setIndex(i);
@@ -115,6 +121,7 @@ export function PhotoViewer({
           if (index !== null) returnTo(index);
           setIndex(null);
           setComparing(false);
+          setCommenting(false);
         }}
         tabIndex={-1}
         onKeyDown={(e) => {
@@ -154,6 +161,16 @@ export function PhotoViewer({
                   Before / after
                 </button>
               )}
+              {photo.commentsFor && (
+                <button
+                  type="button"
+                  aria-pressed={commenting}
+                  className="h-11 shrink-0 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-white aria-pressed:text-slate-900"
+                  onClick={() => setCommenting((on) => !on)}
+                >
+                  Comments
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Close"
@@ -164,43 +181,59 @@ export function PhotoViewer({
               </button>
             </div>
 
-            <div className="relative min-h-0 flex-1">
-              {/* Keyed, so loading, zoom and the divider start over for each
-                  photo. */}
-              {comparing && photo.beforeSrc ? (
-                <CompareStage
-                  key={photo.previewSrc}
-                  name={photo.name}
-                  beforeSrc={photo.beforeSrc}
-                  afterSrc={photo.previewSrc}
-                />
-              ) : (
-                <ZoomStage
-                  key={photo.fullSrc}
+            {/* Comments sit below the photo on a phone, beside it on wider
+                screens. */}
+            <div className="relative flex min-h-0 flex-1 flex-col sm:flex-row">
+              <div className="relative min-h-0 min-w-0 flex-1">
+                {/* Keyed, so loading, zoom and the divider start over for each
+                    photo. */}
+                {comparing && photo.beforeSrc ? (
+                  <CompareStage
+                    key={photo.previewSrc}
+                    name={photo.name}
+                    beforeSrc={photo.beforeSrc}
+                    afterSrc={photo.previewSrc}
+                  />
+                ) : (
+                  <ZoomStage
+                    key={photo.fullSrc}
+                    name={photo.name}
+                    thumbSrc={photo.thumbSrc}
+                    previewSrc={photo.previewSrc}
+                    fullSrc={photo.fullSrc}
+                    onSwipe={(by) => photos.length > 1 && step(by)}
+                  />
+                )}
+                {photos.length > 1 &&
+                  (
+                    [
+                      [-1, "Previous photo", "‹", "left-3"],
+                      [1, "Next photo", "›", "right-3"],
+                    ] as const
+                  ).map(([by, label, arrow, side]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-label={label}
+                      className={`${controlClass} absolute top-1/2 -translate-y-1/2 pb-1 text-3xl! max-sm:pointer-coarse:hidden ${side}`}
+                      onClick={() => step(by)}
+                    >
+                      {arrow}
+                    </button>
+                  ))}
+              </div>
+              {commenting && photo.commentsFor && (
+                <CommentPanel
+                  key={photo.commentsFor}
+                  imageId={photo.commentsFor}
                   name={photo.name}
                   thumbSrc={photo.thumbSrc}
-                  previewSrc={photo.previewSrc}
-                  fullSrc={photo.fullSrc}
-                  onSwipe={(by) => photos.length > 1 && step(by)}
+                  initialDraft={drafts.get(photo.commentsFor) ?? ""}
+                  onDraftChange={(text) =>
+                    drafts.set(photo.commentsFor!, text)
+                  }
                 />
               )}
-              {photos.length > 1 &&
-                (
-                  [
-                    [-1, "Previous photo", "‹", "left-3"],
-                    [1, "Next photo", "›", "right-3"],
-                  ] as const
-                ).map(([by, label, arrow, side]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-label={label}
-                    className={`${controlClass} absolute top-1/2 -translate-y-1/2 pb-1 text-3xl! max-sm:pointer-coarse:hidden ${side}`}
-                    onClick={() => step(by)}
-                  >
-                    {arrow}
-                  </button>
-                ))}
             </div>
 
             {photos.length > 1 && (

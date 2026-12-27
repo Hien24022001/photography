@@ -2,3 +2,4 @@
 export * from "./users";
 export * from "./folder-mappings";
 export * from "./favorites";
+export * from "./comments";
