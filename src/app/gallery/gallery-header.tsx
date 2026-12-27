@@ -54,11 +54,9 @@ export function GalleryHeader({
               <button
                 type="button"
                 onClick={() => onOpen(stat.query)}
-                className="cursor-pointer rounded-full bg-white px-3 py-1 text-sm text-slate-600 shadow-sm ring-1 ring-slate-900/10 transition hover:ring-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:bg-slate-900 dark:text-slate-300 dark:ring-white/10 dark:hover:ring-indigo-400"
+                className="cursor-pointer rounded-full bg-indigo-100 px-3 py-1 text-sm font-medium text-indigo-950 ring-1 ring-indigo-300 transition hover:bg-indigo-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:bg-indigo-950 dark:text-indigo-100 dark:ring-indigo-700 dark:hover:bg-indigo-900"
               >
-                <span className="font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
-                  {stat.count}
-                </span>{" "}
+                <span className="font-bold tabular-nums">{stat.count}</span>{" "}
                 {stat.count === 1 ? stat.one : stat.many}
               </button>
             </li>
