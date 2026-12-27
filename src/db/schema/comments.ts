@@ -13,6 +13,9 @@ export const comments = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
+    // Fingerprint of the file's contents when the note was written. Null for
+    // notes written before it was recorded.
+    fileVersion: text("file_version"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

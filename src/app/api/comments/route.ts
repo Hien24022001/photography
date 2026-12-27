@@ -5,6 +5,7 @@ import { MAX_COMMENT_LENGTH } from "@/lib/comments/constants";
 import { addComment, listComments } from "@/lib/comments/store";
 import { canDiscuss } from "@/lib/drive/access";
 import { assertDriveId } from "@/lib/drive/list";
+import { getFileVersion } from "@/lib/drive/version";
 
 const newComment = z.object({
   imageId: z.string(),
@@ -19,10 +20,11 @@ export async function GET(request: Request) {
   const imageId = new URL(request.url).searchParams.get("imageId") ?? "";
   return forEdit(imageId, async (user) =>
     Response.json(
-      await listComments(imageId, {
-        readerId: user.id,
-        everyone: user.role === "admin",
-      }),
+      await listComments(
+        imageId,
+        { readerId: user.id, everyone: user.role === "admin" },
+        await getFileVersion(imageId),
+      ),
       { headers: noStore },
     ),
   );
@@ -34,10 +36,10 @@ export async function POST(request: Request) {
   if (!input.success) return reply(400, "Invalid comment");
   const { imageId, body } = input.data;
   return forEdit(imageId, async (user) =>
-    Response.json(await addComment(user.id, imageId, body), {
-      status: 201,
-      headers: noStore,
-    }),
+    Response.json(
+      await addComment(user.id, imageId, body, await getFileVersion(imageId)),
+      { status: 201, headers: noStore },
+    ),
   );
 }
 

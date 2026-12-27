@@ -7,4 +7,6 @@ export type Comment = {
   createdAt: string;
   /** Who wrote it, or null for the person reading. */
   author: string | null;
+  /** Written before the latest upload of this photo. */
+  earlier: boolean;
 };
