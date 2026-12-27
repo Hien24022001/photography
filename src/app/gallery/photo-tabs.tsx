@@ -11,6 +11,7 @@ import { FavoriteButton } from "./favorite-button";
 import { GalleryHeader } from "./gallery-header";
 import { Masonry } from "./masonry";
 import { PhotoButton, PhotoViewer } from "./photo-viewer";
+import { type Tab, TabBar } from "./tab-bar";
 
 // The first rows are on screen right away, so they load at once. The rest wait
 // until the visitor scrolls near them.
@@ -96,21 +97,23 @@ export function PhotoTabs({
   const hearts = favoriteIds !== null && current !== "edited";
   const flagged = shown.filter((photo) => photo.warning).length;
 
-  const tabs = [
+  const tabs: Tab[] = [
     { id: "all", label: "All", query: "" },
     ...(favoriteIds
       ? [
           {
-            id: "workbook",
-            label: `Workbook (${picks.length})`,
+            id: "workbook" as const,
+            label: "Workbook",
             query: "?tab=workbook",
+            count: picks.length,
           },
         ]
       : []),
     {
       id: "edited",
-      label: `Edited (${editedPhotos.length})`,
+      label: "Edited",
       query: "?tab=edited",
+      count: editedPhotos.length,
     },
   ];
 
@@ -156,21 +159,17 @@ export function PhotoTabs({
         stats={stats}
         onOpen={open}
       />
-      <nav aria-label="Gallery tabs" className="mt-6 flex flex-wrap gap-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-current={tab.id === current ? "page" : undefined}
-            onClick={() => {
-              if (tab.id !== current) open(tab.query);
-            }}
-            className="cursor-pointer rounded-full px-5 py-2 text-sm font-semibold tabular-nums text-slate-600 transition hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-[current=page]:cursor-default aria-[current=page]:bg-slate-900 aria-[current=page]:text-white dark:text-slate-300 dark:hover:bg-white/10 dark:aria-[current=page]:bg-white dark:aria-[current=page]:text-slate-900"
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      <TabBar
+        tabs={tabs}
+        current={current}
+        onOpen={open}
+        // For clients: the Workbook and Edited tabs, when not empty.
+        zipHref={
+          favoriteIds !== null && current !== "all" && shown.length > 0
+            ? `/api/folders/${folderId}/zip?set=${current}`
+            : undefined
+        }
+      />
       {flagged > 0 && (
         <p className="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
           {flagged === 1
@@ -179,18 +178,6 @@ export function PhotoTabs({
           Clients can&apos;t see unmatched edits. An edit needs the same
           filename as exactly one original (the extension doesn&apos;t matter).
         </p>
-      )}
-      {/* For clients: the Workbook and Edited tabs, when not empty. */}
-      {favoriteIds !== null && current !== "all" && shown.length > 0 && (
-        // Saved as a file by the server's headers. `download` keeps the page in
-        // place if the server answers with an error instead.
-        <a
-          href={`/api/folders/${folderId}/zip?set=${current}`}
-          download
-          className="mt-4 inline-block rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-white/10"
-        >
-          Download all as zip
-        </a>
       )}
       {shown.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">

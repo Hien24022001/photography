@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 
-import { footerLinkClass } from "@/components/auth/ui";
 import { requireUser } from "@/lib/auth/guards";
 import { countComments } from "@/lib/comments/store";
 import { canViewFolder, getMappedFolders } from "@/lib/drive/access";
@@ -116,7 +115,7 @@ function FolderSkeleton() {
           <Skeleton className="mt-3 h-7 w-56 rounded-full" />
         </div>
       </div>
-      <Skeleton className="mt-6 h-9 w-20 rounded-full" />
+      <Skeleton className="mt-6 h-16 rounded-3xl sm:h-14 sm:w-96 sm:rounded-full" />
       <div className="mt-6">
         <Masonry
           tiles={skeletonShapes.map((orientation, i) => ({
@@ -136,9 +135,21 @@ export default function FolderPage(props: PageProps<"/gallery/[folderId]">) {
       <Link
         href="/gallery"
         transitionTypes={["nav-back"]}
-        className={`mt-4 inline-block py-2 text-sm ${footerLinkClass}`}
+        className="group mt-4 inline-flex items-center gap-2 rounded-full bg-indigo-950 py-2.5 pr-5 pl-4 text-sm font-semibold text-white shadow-md shadow-indigo-950/25 transition hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:ring-1 dark:ring-indigo-700"
       >
-        ← All galleries
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-5 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+        >
+          <path d="M19 12H5m0 0 6-6m-6 6 6 6" />
+        </svg>
+        All galleries
       </Link>
       <Suspense
         fallback={
