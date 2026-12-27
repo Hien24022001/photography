@@ -161,5 +161,5 @@ Done when: the gallery pages are more useful and attractive, and a client can le
 
 - US12411: As a client, I want the top of a gallery page to show something useful instead of a single-photo banner so that it is worth the space.
 - US12412: As a client, I want attractive tabs, back link and "Download all as zip" button so that the page feels polished and the actions are easy to find.
-- US12413: As a client, I want a tab with fewer than 3 photos shown in 2 columns so that the photos don't look small and lost.
+- US12413: As a client, I want a tab with fewer than 3 photos to start on the left instead of the middle so that the grid looks the same in every tab.
 - US12414: As a client, I want a short guide to the gallery so that I know how to pick favorites, comment and download.
