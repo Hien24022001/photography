@@ -208,10 +208,15 @@ export function CommentPanel({
                       c.author === null
                         ? "rounded-br-md bg-linear-to-br from-indigo-600 to-fuchsia-600"
                         : "rounded-bl-md bg-white/12 ring-1 ring-white/10"
-                    }`}
+                    } ${c.earlier ? "opacity-55" : ""}`}
                   >
                     {c.body}
                   </p>
+                  {c.earlier && (
+                    <p className="mt-1 rounded-full border border-amber-300/40 px-2 py-0.5 text-[0.65rem] font-semibold text-amber-200">
+                      Earlier version
+                    </p>
+                  )}
                   <p className="mt-1 text-[0.7rem] text-white/40 [overflow-wrap:anywhere]">
                     {c.author ?? "You"} ·{" "}
                     {new Date(c.createdAt).toLocaleString(undefined, {

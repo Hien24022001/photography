@@ -5,6 +5,7 @@ const m = vi.hoisted(() => ({
   canDiscuss: vi.fn(),
   addComment: vi.fn(),
   listComments: vi.fn(),
+  getFileVersion: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/dal", () => ({ getCurrentUser: m.getCurrentUser }));
@@ -18,6 +19,8 @@ vi.mock("@/lib/drive/list", () => ({
     if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) throw new Error("bad id");
   },
 }));
+
+vi.mock("@/lib/drive/version", () => ({ getFileVersion: m.getFileVersion }));
 
 import { GET, POST } from "./route";
 
@@ -36,6 +39,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   m.getCurrentUser.mockResolvedValue(client);
   m.canDiscuss.mockResolvedValue(true);
+  m.getFileVersion.mockResolvedValue("v1");
   m.addComment.mockResolvedValue(saved);
   m.listComments.mockResolvedValue([saved]);
 });
@@ -45,7 +49,7 @@ describe("POST /api/comments", () => {
     const res = await post("  Brighter?\n");
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual(saved);
-    expect(m.addComment).toHaveBeenCalledWith("u1", FILE, "Brighter?");
+    expect(m.addComment).toHaveBeenCalledWith("u1", FILE, "Brighter?", "v1");
   });
 
   it.each([
@@ -70,7 +74,7 @@ describe("POST /api/comments", () => {
   it("saves the photographer's reply under their own account", async () => {
     m.getCurrentUser.mockResolvedValue({ ...client, id: "a1", role: "admin" });
     expect((await post()).status).toBe(201);
-    expect(m.addComment).toHaveBeenCalledWith("a1", FILE, "Brighter?");
+    expect(m.addComment).toHaveBeenCalledWith("a1", FILE, "Brighter?", "v1");
   });
 
   it("answers 404 for a photo the visitor can't discuss", async () => {
@@ -91,19 +95,21 @@ describe("GET /api/comments", () => {
   it("doesn't give a client everyone's comments", async () => {
     const res = await get();
     expect(await res.json()).toEqual([saved]);
-    expect(m.listComments).toHaveBeenCalledWith(FILE, {
-      readerId: "u1",
-      everyone: false,
-    });
+    expect(m.listComments).toHaveBeenCalledWith(
+      FILE,
+      { readerId: "u1", everyone: false },
+      "v1",
+    );
   });
 
   it("lists every comment for the photographer", async () => {
     m.getCurrentUser.mockResolvedValue({ ...client, id: "a1", role: "admin" });
     await get();
-    expect(m.listComments).toHaveBeenCalledWith(FILE, {
-      readerId: "a1",
-      everyone: true,
-    });
+    expect(m.listComments).toHaveBeenCalledWith(
+      FILE,
+      { readerId: "a1", everyone: true },
+      "v1",
+    );
   });
 
   it("answers 404 for a junk id without checking Drive", async () => {
