@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { Orientation } from "@/lib/drive/orientation";
 import { createFavoriteToggle } from "@/lib/favorites/toggle";
 
+import { DownloadLink } from "./download-link";
 import { FavoriteButton } from "./favorite-button";
 import { Masonry } from "./masonry";
 import { PhotoButton, PhotoViewer } from "./photo-viewer";
@@ -197,14 +198,22 @@ export function PhotoTabs({
                         </span>
                       </p>
                     )}
-                    {hearts && (
-                      <FavoriteButton
+                    {/* Beside the photo's button, not inside it. */}
+                    <div className="absolute right-2 top-2 flex items-center gap-1 sm:right-4 sm:top-4">
+                      <DownloadLink
                         name={photo.name}
-                        on={hearted.has(photo.id)}
-                        failed={failed.has(photo.id)}
-                        onToggle={() => void toggle(photo.id)}
+                        fullSrc={photo.fullSrc}
+                        className="flex size-10 items-center justify-center rounded-full bg-slate-950/45 text-white shadow-md shadow-slate-950/40 transition hover:bg-slate-950/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                       />
-                    )}
+                      {hearts && (
+                        <FavoriteButton
+                          name={photo.name}
+                          on={hearted.has(photo.id)}
+                          failed={failed.has(photo.id)}
+                          onToggle={() => void toggle(photo.id)}
+                        />
+                      )}
+                    </div>
                   </div>
                 ),
               }))}

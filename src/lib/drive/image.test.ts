@@ -110,9 +110,12 @@ describe("openImage", () => {
   });
 
   it("streams the original for full size", async () => {
-    const { drive } = fakeDrive({ meta: { mimeType: "image/jpeg" } });
+    const { drive } = fakeDrive({
+      meta: { mimeType: "image/jpeg", name: "IMG_1.jpg" },
+    });
     const img = await openImage(ID, "full", drive);
     expect(img.contentType).toBe("image/jpeg");
+    expect(img.name).toBe("IMG_1.jpg");
     expect(await text(img.body)).toBe("full-bytes");
   });
 

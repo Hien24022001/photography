@@ -11,7 +11,7 @@ export function FavoriteButton({
   onToggle: () => void;
 }) {
   return (
-    <div className="absolute right-2 top-2 flex items-center gap-1 sm:right-4 sm:top-4">
+    <div className="flex items-center gap-1">
       <p
         role="status"
         className="rounded-full bg-slate-950/70 text-xs font-semibold text-white not-empty:px-2 not-empty:py-1"
