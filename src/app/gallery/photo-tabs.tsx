@@ -31,15 +31,18 @@ async function save(id: string, on: boolean) {
 }
 
 /**
- * The All and Workbook tabs of a folder. Both show the same photos and share
- * one set of hearts, so a change in one is there at once in the other. The tab
- * is kept in the URL (?tab=workbook) without asking the server again.
+ * The All, Workbook and Edited tabs of a folder. All and Workbook show the same
+ * photos and share one set of hearts, so a change in one is there at once in
+ * the other. Edited shows the finished edits, which have no hearts. The tab is
+ * kept in the URL (?tab=workbook, ?tab=edited) without asking the server again.
  */
 export function PhotoTabs({
   photos,
+  editedPhotos,
   favoriteIds,
 }: {
   photos: Photo[];
+  editedPhotos: Photo[];
   /** Null for the photographer, who has no hearts and no Workbook. */
   favoriteIds: string[] | null;
 }) {
@@ -63,21 +66,37 @@ export function PhotoTabs({
   });
 
   const tab = useSearchParams().get("tab");
-  const workbook = favoriteIds !== null && tab === "workbook";
+  // Anything unknown, and the Workbook for someone without one, means All.
+  const current =
+    tab === "edited" || (tab === "workbook" && favoriteIds !== null)
+      ? tab
+      : "all";
   const picks = photos.filter((photo) => hearted.has(photo.id));
-  const shown = workbook ? picks : photos;
+  const shown = { all: photos, workbook: picks, edited: editedPhotos }[current];
+  const empty = {
+    all: "There are no photos here yet.",
+    workbook:
+      "No favorites yet. Tap the heart on a photo in All to add it here.",
+    edited: "No edited photos yet. Finished edits will show up here.",
+  }[current];
+  const hearts = favoriteIds !== null && current !== "edited";
 
   const tabs = [
-    { label: "All", active: !workbook, query: "" },
+    { id: "all", label: "All", query: "" },
     ...(favoriteIds
       ? [
           {
+            id: "workbook",
             label: `Workbook (${picks.length})`,
-            active: workbook,
             query: "?tab=workbook",
           },
         ]
       : []),
+    {
+      id: "edited",
+      label: `Edited (${editedPhotos.length})`,
+      query: "?tab=edited",
+    },
   ];
 
   return (
@@ -85,11 +104,11 @@ export function PhotoTabs({
       <nav aria-label="Gallery tabs" className="mt-6 flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <button
-            key={tab.query}
+            key={tab.id}
             type="button"
-            aria-current={tab.active ? "page" : undefined}
+            aria-current={tab.id === current ? "page" : undefined}
             onClick={() => {
-              if (tab.active) return;
+              if (tab.id === current) return;
               window.history.pushState(
                 null,
                 "",
@@ -104,14 +123,12 @@ export function PhotoTabs({
       </nav>
       {shown.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-          {workbook
-            ? "No favorites yet. Tap the heart on a photo in All to add it here."
-            : "There are no photos here yet."}
+          {empty}
         </p>
       ) : (
         <div className="mt-6">
           {/* Keyed, so each tab gets a viewer of its own photos. */}
-          <PhotoViewer key={String(workbook)} photos={shown}>
+          <PhotoViewer key={current} photos={shown}>
             <Masonry
               tiles={shown.map((photo, i) => ({
                 key: photo.id,
@@ -131,7 +148,7 @@ export function PhotoTabs({
                         className="h-full w-full bg-slate-100 object-cover dark:bg-slate-900"
                       />
                     </PhotoButton>
-                    {favoriteIds && (
+                    {hearts && (
                       <FavoriteButton
                         name={photo.name}
                         on={hearted.has(photo.id)}
