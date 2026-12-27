@@ -3,12 +3,10 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { folderMappings } from "@/db/schema";
 
+import { EDITED_FOLDER_NAME } from "./constants";
 import { getDriveNode } from "./lineage";
 
 type Viewer = { id: string; role: string };
-
-// The photographer puts finished edits in a subfolder with this name.
-const EDITED_FOLDER_NAME = "edited";
 
 /** Drive folder ids mapped to this user, read from the database every time. */
 export async function getMappedFolderIds(userId: string): Promise<string[]> {

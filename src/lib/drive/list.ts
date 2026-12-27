@@ -1,6 +1,7 @@
 import type { drive_v3 } from "@googleapis/drive";
 
 import { getDriveClient } from "./client";
+import { EDITED_FOLDER_NAME } from "./constants";
 import { withRetry } from "./retry";
 import { getOrientation, type Orientation } from "./orientation";
 
@@ -21,6 +22,8 @@ const DRIVE_ID = /^[A-Za-z0-9_-]{10,100}$/;
 export function assertDriveId(id: string): void {
   if (!DRIVE_ID.test(id)) throw new Error("Invalid Drive folder id.");
 }
+
+export const FOLDER_MIME = "application/vnd.google-apps.folder";
 
 const FIELDS =
   "nextPageToken, files(id, name, mimeType, parents, thumbnailLink, imageMediaMetadata(width, height, rotation))";
@@ -73,6 +76,51 @@ export async function listFolderImages(
   } while (pageToken);
 
   return images;
+}
+
+/**
+ * List the finished edits of a shoot: the images in the `edited` subfolder
+ * directly inside it, sorted by name. Empty if there is no such subfolder yet.
+ * Capitals don't matter ("Edited" counts), and if there are several matching
+ * subfolders their images are all included.
+ */
+export async function listEditedImages(
+  folderId: string,
+  drive: drive_v3.Drive = getDriveClient(),
+  onFiles?: (files: drive_v3.Schema$File[]) => Promise<void>,
+): Promise<DriveImage[]> {
+  assertDriveId(folderId);
+
+  const editedIds: string[] = [];
+  let pageToken: string | undefined;
+
+  // Every subfolder is read and compared here, so the name is matched the same
+  // way the access check matches it.
+  do {
+    const res = await withRetry(() =>
+      drive.files.list({
+        q: `'${folderId}' in parents and trashed = false and mimeType = '${FOLDER_MIME}'`,
+        fields: "nextPageToken, files(id, name, parents)",
+        pageSize: 1000,
+        pageToken,
+      }),
+    );
+
+    await onFiles?.(res.data.files ?? []);
+
+    for (const f of res.data.files ?? []) {
+      if (f.id && f.name?.toLowerCase() === EDITED_FOLDER_NAME) {
+        editedIds.push(f.id);
+      }
+    }
+    pageToken = res.data.nextPageToken ?? undefined;
+  } while (pageToken);
+
+  const images: DriveImage[] = [];
+  for (const id of editedIds) {
+    images.push(...(await listFolderImages(id, drive, onFiles)));
+  }
+  return images.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** What a gallery card needs: how many photos, and which one comes first. */

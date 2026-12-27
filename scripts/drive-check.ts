@@ -15,10 +15,15 @@ async function main() {
   });
   const files = res.data.files ?? [];
   if (folderId) {
-    const { listFolderImages } = await import("../src/lib/drive/list");
+    const { listEditedImages, listFolderImages } = await import(
+      "../src/lib/drive/list"
+    );
     const images = await listFolderImages(folderId);
     console.log(`${images.length} image(s) via listFolderImages:`);
     for (const i of images) console.log(`  - ${i.name} ${i.width}x${i.height} ${i.orientation} (${i.id})`);
+    const edited = await listEditedImages(folderId);
+    console.log(`${edited.length} edited image(s) via listEditedImages:`);
+    for (const i of edited) console.log(`  - ${i.name} (${i.id})`);
     return;
   }
   console.log(`Drive OK. ${files.length} item(s) visible${folderId ? " in folder" : " to the service account"}:`);
