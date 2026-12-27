@@ -73,10 +73,16 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
   // An unmatched edit is a naming mistake only the photographer can fix: they
   // see it with a warning, and the client doesn't get it until it is renamed.
   const editedPhotos = edited.flatMap((image) => {
-    const mismatch = matches.get(image.id)?.mismatch;
+    const { originalId, mismatch } = matches.get(image.id)!;
     if (mismatch && user.role !== "admin") return [];
     return [
-      { ...toPhoto(image), warning: mismatch ? warnings[mismatch] : undefined },
+      {
+        ...toPhoto(image),
+        beforeSrc: originalId
+          ? signedImagePath(user.id, originalId, "cover")
+          : undefined,
+        warning: mismatch ? warnings[mismatch] : undefined,
+      },
     ];
   });
   const cover = photos[0]?.thumbSrc;

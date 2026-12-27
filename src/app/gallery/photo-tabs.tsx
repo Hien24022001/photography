@@ -21,6 +21,8 @@ type Photo = {
   thumbSrc: string;
   previewSrc: string;
   fullSrc: string;
+  /** The original of an edited photo, for the before/after view. */
+  beforeSrc?: string;
   /** Shown on the tile: something about this file needs fixing in Drive. */
   warning?: string;
 };

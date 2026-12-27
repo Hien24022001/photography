@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { CompareStage } from "./compare-stage";
 import { ZoomStage, controlClass } from "./zoom-stage";
 
 type Photo = {
@@ -18,6 +19,8 @@ type Photo = {
   previewSrc: string;
   /** The original file, fetched only to zoom in. */
   fullSrc: string;
+  /** The original of an edited photo, to compare it with. */
+  beforeSrc?: string;
 };
 
 const OpenPhoto = createContext<(index: number) => void>(() => {});
@@ -37,6 +40,8 @@ export function PhotoViewer({
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState<number | null>(null);
   const photo = index === null ? undefined : photos[index];
+  // Stays on while stepping through photos, until the viewer is closed.
+  const [comparing, setComparing] = useState(false);
 
   function open(i: number) {
     setIndex(i);
@@ -109,6 +114,7 @@ export function PhotoViewer({
         onClose={() => {
           if (index !== null) returnTo(index);
           setIndex(null);
+          setComparing(false);
         }}
         tabIndex={-1}
         onKeyDown={(e) => {
@@ -132,12 +138,22 @@ export function PhotoViewer({
               className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-3xl motion-safe:animate-fade-in"
             />
             <div className="relative flex items-center justify-between gap-4 p-3 sm:px-5">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{photo.name}</p>
                 <p className="text-xs tabular-nums text-white/60">
                   {index! + 1} of {photos.length}
                 </p>
               </div>
+              {photo.beforeSrc && (
+                <button
+                  type="button"
+                  aria-pressed={comparing}
+                  className="h-11 shrink-0 cursor-pointer rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/15 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-white aria-pressed:text-slate-900"
+                  onClick={() => setComparing((on) => !on)}
+                >
+                  Before / after
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Close"
@@ -149,15 +165,25 @@ export function PhotoViewer({
             </div>
 
             <div className="relative min-h-0 flex-1">
-              {/* Keyed, so loading and zoom start over for each photo. */}
-              <ZoomStage
-                key={photo.fullSrc}
-                name={photo.name}
-                thumbSrc={photo.thumbSrc}
-                previewSrc={photo.previewSrc}
-                fullSrc={photo.fullSrc}
-                onSwipe={(by) => photos.length > 1 && step(by)}
-              />
+              {/* Keyed, so loading, zoom and the divider start over for each
+                  photo. */}
+              {comparing && photo.beforeSrc ? (
+                <CompareStage
+                  key={photo.previewSrc}
+                  name={photo.name}
+                  beforeSrc={photo.beforeSrc}
+                  afterSrc={photo.previewSrc}
+                />
+              ) : (
+                <ZoomStage
+                  key={photo.fullSrc}
+                  name={photo.name}
+                  thumbSrc={photo.thumbSrc}
+                  previewSrc={photo.previewSrc}
+                  fullSrc={photo.fullSrc}
+                  onSwipe={(by) => photos.length > 1 && step(by)}
+                />
+              )}
               {photos.length > 1 &&
                 (
                   [
