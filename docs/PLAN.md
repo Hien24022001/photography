@@ -19,6 +19,9 @@ Scope follows [PRD.md](PRD.md) and [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITE
 | F0011 | Notifications | F0007, F0008 |
 | F0012 | Workbook limits | F0006 |
 | F0013 | Hardening & launch | all |
+| F0014 | Enhancements | F0009 |
+
+F0010 to F0013 are on hold for now; F0014 is built first.
 
 ---
 
@@ -151,3 +154,12 @@ Done when: the app is safe, observable and ready for real clients.
 - US12408: As a client, I want the full flow verified on mobile and desktop browsers so that it works on my phone.
 - US12409: As the photographer, I want a production environment with separate Google Cloud credentials and a test Drive folder for staging so that tests never touch real client photos.
 - US12410: As the photographer, I want a short runbook (onboard a client, deliver edits, rotate credentials) so that I can operate the app myself.
+
+## F0014: Enhancements
+
+Done when: the gallery pages are more useful and attractive, and a client can learn how to use them without help.
+
+- US12411: As a client, I want the top of a gallery page to show something useful instead of a single-photo banner so that it is worth the space.
+- US12412: As a client, I want attractive tabs, back link and "Download all as zip" button so that the page feels polished and the actions are easy to find.
+- US12413: As a client, I want a tab with fewer than 3 photos shown in 2 columns so that the photos don't look small and lost.
+- US12414: As a client, I want a short guide to the gallery so that I know how to pick favorites, comment and download.

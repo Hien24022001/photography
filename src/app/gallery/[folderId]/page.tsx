@@ -93,46 +93,29 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
       },
     ];
   });
-  const cover = photos[0]?.thumbSrc;
-
   return (
-    <>
-      <div className="relative mt-4 overflow-hidden rounded-3xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-7 text-white shadow-xl shadow-slate-900/15 sm:px-10 sm:py-16">
-        {cover && (
-          // Blurred, so the small thumbnail is enough for a wide banner.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={cover}
-            alt=""
-            className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
-          />
-        )}
-        <div className="absolute inset-0 bg-slate-950/45" />
-        <div className="relative">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">
-            {images.length} {images.length === 1 ? "photo" : "photos"}
-          </p>
-          <h1 className="mt-2 break-words text-3xl font-semibold tracking-tight sm:mt-3 sm:text-5xl">
-            {name}
-          </h1>
-        </div>
-      </div>
-      <PhotoTabs
-        // Another folder starts over with its own hearts.
-        key={folderId}
-        folderId={folderId}
-        photos={photos}
-        editedPhotos={editedPhotos}
-        favoriteIds={favoriteIds && [...favoriteIds]}
-      />
-    </>
+    <PhotoTabs
+      // Another folder starts over with its own hearts.
+      key={folderId}
+      folderId={folderId}
+      name={name}
+      photos={photos}
+      editedPhotos={editedPhotos}
+      favoriteIds={favoriteIds && [...favoriteIds]}
+    />
   );
 }
 
 function FolderSkeleton() {
   return (
     <div role="status" aria-label="Loading photos">
-      <Skeleton className="mt-4 h-32 rounded-3xl sm:h-56" />
+      <div className="mt-4 flex items-center gap-6 sm:gap-8">
+        <Skeleton className="ml-2 size-16 rounded-lg sm:size-24" />
+        <div>
+          <Skeleton className="h-9 w-48 rounded-full sm:h-10 sm:w-72" />
+          <Skeleton className="mt-3 h-7 w-56 rounded-full" />
+        </div>
+      </div>
       <Skeleton className="mt-6 h-9 w-20 rounded-full" />
       <div className="mt-6">
         <Masonry
