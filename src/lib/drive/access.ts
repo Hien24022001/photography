@@ -72,11 +72,38 @@ export async function canViewImage(
   return false;
 }
 
+/**
+ * Is this file an edit delivered to this client: does it sit in the `edited`
+ * subfolder of one of their mapped folders? Originals don't count.
+ */
+export async function isClientsEdit(
+  userId: string,
+  fileId: string,
+): Promise<boolean> {
+  const mapped = await getMappedFolderIds(userId);
+  if (mapped.length === 0) return false;
+
+  const file = await getDriveNode(fileId);
+  if (!file) return false;
+
+  for (const parent of file.parents) {
+    if (await isEditedChild(mapped, parent)) return true;
+  }
+  return false;
+}
+
 async function isMappedOrEditedChild(
   mapped: string[],
   folderId: string,
 ): Promise<boolean> {
   if (mapped.includes(folderId)) return true;
+  return isEditedChild(mapped, folderId);
+}
+
+async function isEditedChild(
+  mapped: string[],
+  folderId: string,
+): Promise<boolean> {
   if (mapped.length === 0) return false;
 
   const folder = await getDriveNode(folderId);

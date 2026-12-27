@@ -19,7 +19,7 @@ vi.mock("@/db/schema", () => ({
 }));
 vi.mock("./lineage", () => ({ getDriveNode: m.getDriveNode }));
 
-import { canViewFolder, canViewImage } from "./access";
+import { canViewFolder, canViewImage, isClientsEdit } from "./access";
 
 const FOLDER = "1MappedFolderIdxxxxxxx";
 const OTHER = "1OtherFolderIdxxxxxxxx";
@@ -122,5 +122,23 @@ describe("canViewFolder", () => {
 
   it("denies unknown roles", async () => {
     expect(await canViewFolder({ id: "1", role: "x" }, FOLDER)).toBe(false);
+  });
+});
+
+describe("isClientsEdit", () => {
+  it("accepts a file in the mapped folder's edited subfolder", async () => {
+    expect(await isClientsEdit("u1", "edited1")).toBe(true);
+  });
+
+  it("rejects originals, other people's files and missing ones", async () => {
+    tree.nestedFile = { name: "e.jpg", parents: ["nested"] };
+    for (const id of [FILE, "other1", "nestedFile", "orphan", "gone"]) {
+      expect(await isClientsEdit("u1", id)).toBe(false);
+    }
+  });
+
+  it("rejects everything once the mapping is revoked", async () => {
+    m.mapped = [];
+    expect(await isClientsEdit("u1", "edited1")).toBe(false);
   });
 });

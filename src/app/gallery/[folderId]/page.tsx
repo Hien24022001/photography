@@ -82,6 +82,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           ? signedImagePath(user.id, originalId, "cover")
           : undefined,
         warning: mismatch ? warnings[mismatch] : undefined,
+        commentsFor: user.role === "client" ? image.id : undefined,
       },
     ];
   });
