@@ -129,8 +129,8 @@ export function PhotoTabs({
           {flagged === 1
             ? "1 edited photo isn't matched to an original."
             : `${flagged} edited photos aren't matched to an original.`}{" "}
-          An edit needs the same filename as exactly one original (the extension
-          doesn&apos;t matter).
+          Clients can&apos;t see unmatched edits. An edit needs the same filename
+          as exactly one original (the extension doesn&apos;t matter).
         </p>
       )}
       {shown.length === 0 ? (
