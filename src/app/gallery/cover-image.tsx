@@ -13,10 +13,13 @@ export function CoverImage({
   src,
   previewSrc,
   className = "",
+  whole = false,
 }: {
   src: string;
   previewSrc?: string;
   className?: string;
+  /** Show all of the photo, with `previewSrc` filling the space around it. */
+  whole?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
 
@@ -46,9 +49,9 @@ export function CoverImage({
           if (img?.complete && img.naturalWidth > 0) setLoaded(true);
         }}
         onLoad={() => setLoaded(true)}
-        className={`absolute inset-0 h-full w-full object-cover transition duration-700 ${
-          loaded ? "opacity-100" : "opacity-0"
-        } ${className}`}
+        className={`absolute inset-0 h-full w-full transition duration-700 ${
+          whole ? "object-contain" : "object-cover"
+        } ${loaded ? "opacity-100" : "opacity-0"} ${className}`}
       />
     </>
   );

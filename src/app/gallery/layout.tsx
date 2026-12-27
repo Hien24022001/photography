@@ -1,8 +1,15 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { ApertureIcon } from "@/components/auth/ui";
+import { getCurrentUser } from "@/lib/auth/dal";
 
-import { logout } from "../login/actions";
+import { AccountMenu } from "./account-menu";
+
+async function Account() {
+  const user = await getCurrentUser();
+  return user && <AccountMenu email={user.email} />;
+}
 
 // Shared chrome only. It does not check the session: every page under it does.
 export default function GalleryLayout({ children }: LayoutProps<"/gallery">) {
@@ -10,7 +17,8 @@ export default function GalleryLayout({ children }: LayoutProps<"/gallery">) {
     <div className="flex flex-1 flex-col bg-slate-50 dark:bg-slate-950">
       <header
         style={{ viewTransitionName: "site-header" }}
-        className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-6">
+        className="relative z-30 mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-6"
+      >
         <Link
           href="/"
           className="flex items-center gap-2.5 font-semibold tracking-tight text-slate-900 dark:text-white"
@@ -20,14 +28,10 @@ export default function GalleryLayout({ children }: LayoutProps<"/gallery">) {
           </span>
           Photo Gallery
         </Link>
-        <form action={logout}>
-          <button
-            type="submit"
-            className="cursor-pointer rounded-lg px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/10"
-          >
-            Sign out
-          </button>
-        </form>
+        {/* The session is request-time work, so the shell doesn't wait. */}
+        <Suspense fallback={<div className="size-10" />}>
+          <Account />
+        </Suspense>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 sm:px-6">
         {children}
