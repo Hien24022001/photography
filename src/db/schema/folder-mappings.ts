@@ -17,6 +17,9 @@ export const folderMappings = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Set when the client says their picks in this folder are final. Hearts are
+    // locked while it is set; the photographer can clear it.
+    picksCompletedAt: timestamp("picks_completed_at", { withTimezone: true }),
   },
   (t) => [unique("folder_mappings_user_folder_unique").on(t.userId, t.driveFolderId)],
 );
