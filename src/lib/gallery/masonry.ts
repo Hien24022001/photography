@@ -10,7 +10,7 @@ export const TILE_UNITS: Record<Orientation, number> = {
 };
 
 export type Placement = {
-  /** Column position from 0; fractional when a short row is centered. */
+  /** Column position from 0. */
   column: number;
   /** Height of the tiles above, in sixths of the column width. */
   units: number;
@@ -21,14 +21,13 @@ export type Placement = {
 /**
  * Masonry layout: each photo, in order, goes to the shortest column (the
  * leftmost on a tie), so reading order stays roughly left to right. With fewer
- * photos than columns, they're centered.
+ * photos than columns, the columns on the right stay empty.
  */
 export function layoutMasonry(orientations: Orientation[], columns: number) {
   const heights = Array.from({ length: columns }, () => ({
     units: 0,
     above: 0,
   }));
-  const offset = Math.max(0, columns - orientations.length) / 2;
 
   const items: Placement[] = orientations.map((orientation) => {
     let target = 0;
@@ -46,7 +45,7 @@ export function layoutMasonry(orientations: Orientation[], columns: number) {
       units: units + TILE_UNITS[orientation],
       above: above + 1,
     };
-    return { column: target + offset, units, above };
+    return { column: target, units, above };
   });
 
   return { items, columns: heights.filter((h) => h.above > 0) };

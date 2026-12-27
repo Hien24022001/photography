@@ -17,9 +17,9 @@ describe("layoutMasonry", () => {
     expect(items[3]).toEqual({ column: 1, units: 4, above: 1 });
   });
 
-  it("centers photos when there are fewer than columns", () => {
+  it("starts on the left when there are fewer photos than columns", () => {
     const { items, columns } = layoutMasonry([h, v], 4);
-    expect(items.map((i) => i.column)).toEqual([1, 2]);
+    expect(items.map((i) => i.column)).toEqual([0, 1]);
     expect(columns).toHaveLength(2);
   });
 
