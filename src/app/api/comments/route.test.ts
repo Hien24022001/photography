@@ -2,16 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
-  isClientsEdit: vi.fn(),
+  canDiscuss: vi.fn(),
   addComment: vi.fn(),
-  listOwnComments: vi.fn(),
+  listComments: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/dal", () => ({ getCurrentUser: m.getCurrentUser }));
-vi.mock("@/lib/drive/access", () => ({ isClientsEdit: m.isClientsEdit }));
+vi.mock("@/lib/drive/access", () => ({ canDiscuss: m.canDiscuss }));
 vi.mock("@/lib/comments/store", () => ({
   addComment: m.addComment,
-  listOwnComments: m.listOwnComments,
+  listComments: m.listComments,
 }));
 vi.mock("@/lib/drive/list", () => ({
   assertDriveId: (id: string) => {
@@ -35,9 +35,9 @@ const post = (body = "Brighter?", imageId = FILE) =>
 beforeEach(() => {
   vi.resetAllMocks();
   m.getCurrentUser.mockResolvedValue(client);
-  m.isClientsEdit.mockResolvedValue(true);
+  m.canDiscuss.mockResolvedValue(true);
   m.addComment.mockResolvedValue(saved);
-  m.listOwnComments.mockResolvedValue([saved]);
+  m.listComments.mockResolvedValue([saved]);
 });
 
 describe("POST /api/comments", () => {
@@ -61,42 +61,59 @@ describe("POST /api/comments", () => {
   it.each([
     ["signed out", null, 401],
     ["password change pending", { ...client, mustChangePassword: true }, 403],
-    ["an admin", { ...client, role: "admin" }, 403],
   ])("refuses someone %s", async (_who, user, status) => {
     m.getCurrentUser.mockResolvedValue(user);
     expect((await post()).status).toBe(status);
     expect(m.addComment).not.toHaveBeenCalled();
   });
 
-  it("answers 404 for a photo that isn't one of the client's edits", async () => {
-    m.isClientsEdit.mockResolvedValue(false);
+  it("saves the photographer's reply under their own account", async () => {
+    m.getCurrentUser.mockResolvedValue({ ...client, id: "a1", role: "admin" });
+    expect((await post()).status).toBe(201);
+    expect(m.addComment).toHaveBeenCalledWith("a1", FILE, "Brighter?");
+  });
+
+  it("answers 404 for a photo the visitor can't discuss", async () => {
+    m.canDiscuss.mockResolvedValue(false);
     expect((await post()).status).toBe(404);
     expect(m.addComment).not.toHaveBeenCalled();
   });
 
   it("saves nothing when access can't be checked", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    m.isClientsEdit.mockRejectedValue(new Error("Drive down"));
+    m.canDiscuss.mockRejectedValue(new Error("Drive down"));
     expect((await post()).status).toBe(502);
     expect(m.addComment).not.toHaveBeenCalled();
   });
 });
 
 describe("GET /api/comments", () => {
-  it("lists the client's own comments on the photo", async () => {
+  it("lists only a client's own comments", async () => {
     const res = await get();
     expect(await res.json()).toEqual([saved]);
-    expect(m.listOwnComments).toHaveBeenCalledWith("u1", FILE);
+    expect(m.listComments).toHaveBeenCalledWith(FILE, {
+      readerId: "u1",
+      everyone: false,
+    });
+  });
+
+  it("lists every comment for the photographer", async () => {
+    m.getCurrentUser.mockResolvedValue({ ...client, id: "a1", role: "admin" });
+    await get();
+    expect(m.listComments).toHaveBeenCalledWith(FILE, {
+      readerId: "a1",
+      everyone: true,
+    });
   });
 
   it("answers 404 for a junk id without checking Drive", async () => {
     expect((await get("x")).status).toBe(404);
-    expect(m.isClientsEdit).not.toHaveBeenCalled();
+    expect(m.canDiscuss).not.toHaveBeenCalled();
   });
 
-  it("shows nothing for a photo that isn't one of the client's edits", async () => {
-    m.isClientsEdit.mockResolvedValue(false);
+  it("shows nothing for a photo the visitor can't discuss", async () => {
+    m.canDiscuss.mockResolvedValue(false);
     expect((await get()).status).toBe(404);
-    expect(m.listOwnComments).not.toHaveBeenCalled();
+    expect(m.listComments).not.toHaveBeenCalled();
   });
 });

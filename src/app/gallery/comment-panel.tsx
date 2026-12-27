@@ -18,12 +18,15 @@ const NEARLY_FULL = MAX_COMMENT_LENGTH - 200;
 
 /** The comments on one edited photo, with a box to write another. */
 export function CommentPanel({
+  photographer,
   imageId,
   name,
   thumbSrc,
   initialDraft,
   onDraftChange,
 }: {
+  /** Replying to the client, not asking for changes. */
+  photographer: boolean;
   imageId: string;
   name: string;
   thumbSrc: string;
@@ -178,9 +181,13 @@ export function CommentPanel({
                 </span>
                 <span className="absolute -right-1 -top-1 text-2xl">✨</span>
               </div>
-              <p className="text-lg font-semibold">What would make it perfect?</p>
+              <p className="text-lg font-semibold">
+                {photographer ? "No notes yet" : "What would make it perfect?"}
+              </p>
               <p className="mt-1 max-w-60 text-sm text-white/55">
-                Tell your photographer what you&apos;d change, or what you love.
+                {photographer
+                  ? "Your client hasn't written about this one."
+                  : "Tell your photographer what you'd change, or what you love."}
               </p>
             </div>
           ) : (
@@ -189,13 +196,24 @@ export function CommentPanel({
               {comments.map((c) => (
                 <li
                   key={c.id}
-                  className="flex max-w-[85%] origin-bottom-right flex-col items-end self-end motion-safe:animate-note-in"
+                  // Yours on the right, the other person's on the left.
+                  className={`flex max-w-[85%] flex-col motion-safe:animate-note-in ${
+                    c.author === null
+                      ? "origin-bottom-right items-end self-end"
+                      : "origin-bottom-left items-start self-start"
+                  }`}
                 >
-                  <p className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-linear-to-br from-indigo-600 to-fuchsia-600 px-3.5 py-2 text-sm shadow-lg shadow-indigo-950/50 [overflow-wrap:anywhere]">
+                  <p
+                    className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm shadow-lg shadow-indigo-950/50 [overflow-wrap:anywhere] ${
+                      c.author === null
+                        ? "rounded-br-md bg-linear-to-br from-indigo-600 to-fuchsia-600"
+                        : "rounded-bl-md bg-white/12 ring-1 ring-white/10"
+                    }`}
+                  >
                     {c.body}
                   </p>
-                  <p className="mt-1 text-[0.7rem] text-white/40">
-                    You ·{" "}
+                  <p className="mt-1 text-[0.7rem] text-white/40 [overflow-wrap:anywhere]">
+                    {c.author ?? "You"} ·{" "}
                     {new Date(c.createdAt).toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",
@@ -210,9 +228,11 @@ export function CommentPanel({
         </div>
 
         <form onSubmit={send} className="relative flex flex-col gap-2 p-3">
+          {/* Requests are the client's to make. */}
           <ul
             aria-label="Quick requests"
-            className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap"
+            hidden={photographer}
+            className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap [&[hidden]]:hidden"
           >
             {IDEAS.map((idea) => (
               <li key={idea.label} className="shrink-0">
@@ -231,7 +251,7 @@ export function CommentPanel({
             <textarea
               ref={input}
               aria-label="Your comment"
-              placeholder="Write a note…"
+              placeholder={photographer ? "Write a reply…" : "Write a note…"}
               rows={2}
               maxLength={MAX_COMMENT_LENGTH}
               value={draft}

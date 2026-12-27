@@ -35,9 +35,11 @@ const OpenPhoto = createContext<(index: number) => void>(() => {});
  */
 export function PhotoViewer({
   photos,
+  photographer = false,
   children,
 }: {
   photos: Photo[];
+  photographer?: boolean;
   children: React.ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -225,6 +227,7 @@ export function PhotoViewer({
               {commenting && photo.commentsFor && (
                 <CommentPanel
                   key={photo.commentsFor}
+                  photographer={photographer}
                   imageId={photo.commentsFor}
                   name={photo.name}
                   thumbSrc={photo.thumbSrc}

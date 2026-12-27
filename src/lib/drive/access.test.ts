@@ -19,7 +19,7 @@ vi.mock("@/db/schema", () => ({
 }));
 vi.mock("./lineage", () => ({ getDriveNode: m.getDriveNode }));
 
-import { canViewFolder, canViewImage, isClientsEdit } from "./access";
+import { canDiscuss, canViewFolder, canViewImage } from "./access";
 
 const FOLDER = "1MappedFolderIdxxxxxxx";
 const OTHER = "1OtherFolderIdxxxxxxxx";
@@ -125,20 +125,32 @@ describe("canViewFolder", () => {
   });
 });
 
-describe("isClientsEdit", () => {
+describe("canDiscuss", () => {
   it("accepts a file in the mapped folder's edited subfolder", async () => {
-    expect(await isClientsEdit("u1", "edited1")).toBe(true);
+    expect(await canDiscuss(client, "edited1")).toBe(true);
   });
 
   it("rejects originals, other people's files and missing ones", async () => {
     tree.nestedFile = { name: "e.jpg", parents: ["nested"] };
     for (const id of [FILE, "other1", "nestedFile", "orphan", "gone"]) {
-      expect(await isClientsEdit("u1", id)).toBe(false);
+      expect(await canDiscuss(client, id)).toBe(false);
     }
   });
 
   it("rejects everything once the mapping is revoked", async () => {
     m.mapped = [];
-    expect(await isClientsEdit("u1", "edited1")).toBe(false);
+    expect(await canDiscuss(client, "edited1")).toBe(false);
+  });
+
+  it("lets the photographer discuss any edit, but no originals", async () => {
+    tree.nestedFile = { name: "e.jpg", parents: ["nested"] };
+    expect(await canDiscuss(admin, "edited1")).toBe(true);
+    expect(await canDiscuss(admin, "nestedFile")).toBe(true);
+    expect(await canDiscuss(admin, FILE)).toBe(false);
+    expect(await canDiscuss(admin, "gone")).toBe(false);
+  });
+
+  it("denies unknown roles", async () => {
+    expect(await canDiscuss({ id: "1", role: "x" }, "edited1")).toBe(false);
   });
 });

@@ -76,7 +76,7 @@ export async function canViewImage(
  * Is this file an edit delivered to this client: does it sit in the `edited`
  * subfolder of one of their mapped folders? Originals don't count.
  */
-export async function isClientsEdit(
+async function isClientsEdit(
   userId: string,
   fileId: string,
 ): Promise<boolean> {
@@ -88,6 +88,27 @@ export async function isClientsEdit(
 
   for (const parent of file.parents) {
     if (await isEditedChild(mapped, parent)) return true;
+  }
+  return false;
+}
+
+/**
+ * May this user read and write notes on this file? Only edits take notes: a
+ * client's own, or for the photographer any file in an `edited` folder.
+ */
+export async function canDiscuss(
+  viewer: Viewer,
+  fileId: string,
+): Promise<boolean> {
+  if (viewer.role === "client") return isClientsEdit(viewer.id, fileId);
+  if (viewer.role !== "admin") return false;
+
+  const file = await getDriveNode(fileId);
+  if (!file) return false;
+
+  for (const parent of file.parents) {
+    const folder = await getDriveNode(parent);
+    if (folder?.name.toLowerCase() === EDITED_FOLDER_NAME) return true;
   }
   return false;
 }

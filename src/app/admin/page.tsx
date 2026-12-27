@@ -26,6 +26,7 @@ async function ClientList() {
         userId: folderMappings.userId,
         id: folderMappings.id,
         name: folderMappings.folderName,
+        driveFolderId: folderMappings.driveFolderId,
       })
       .from(folderMappings)
       .orderBy(asc(folderMappings.createdAt)),
@@ -61,6 +62,7 @@ async function ClientList() {
                   <FolderRow
                     key={f.id}
                     mappingId={f.id}
+                    folderId={f.driveFolderId}
                     name={f.name}
                     clientEmail={c.email}
                   />
