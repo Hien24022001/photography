@@ -13,8 +13,8 @@ const newComment = z.object({
 
 const noStore = { "Cache-Control": "no-store" };
 
-// GET /api/comments?imageId= lists the notes on an edited photo: all of them for
-// the photographer, their own for a client.
+// GET /api/comments?imageId= lists the thread on an edited photo: every note for
+// the photographer; for a client, their own and the photographer's replies.
 export async function GET(request: Request) {
   const imageId = new URL(request.url).searchParams.get("imageId") ?? "";
   return forEdit(imageId, async (user) =>

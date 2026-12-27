@@ -25,7 +25,7 @@ type Photo = {
   beforeSrc?: string;
   /** Drive file id, set when the visitor can comment on this photo. */
   commentsFor?: string;
-  /** Shown on the photographer's tiles. */
+  /** Notes in this photo's thread, as far as the visitor may see. */
   commentCount?: number;
   /** Shown on the tile: something about this file needs fixing in Drive. */
   warning?: string;

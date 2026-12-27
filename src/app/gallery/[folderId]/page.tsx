@@ -70,11 +70,11 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
     fullSrc: signedImagePath(user.id, image.id, "full"),
   });
   const photos = images.map(toPhoto);
-  // The photographer sees which edits have notes waiting inside.
-  const commentCounts =
-    user.role === "admin"
-      ? await countComments(edited.map((image) => image.id))
-      : null;
+  // Shows which edits have notes waiting inside.
+  const commentCounts = await countComments(
+    edited.map((image) => image.id),
+    { readerId: user.id, everyone: user.role === "admin" },
+  );
   const matches = matchEdits(images, edited);
   // An unmatched edit is a naming mistake only the photographer can fix: they
   // see it with a warning, and the client doesn't get it until it is renamed.
@@ -89,7 +89,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
           : undefined,
         warning: mismatch ? warnings[mismatch] : undefined,
         commentsFor: image.id,
-        commentCount: commentCounts?.get(image.id),
+        commentCount: commentCounts.get(image.id),
       },
     ];
   });
