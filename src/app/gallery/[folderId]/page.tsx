@@ -12,12 +12,19 @@ import {
 import { assertDriveId, type DriveImage } from "@/lib/drive/list";
 import { signedImagePath } from "@/lib/drive/signed-url";
 import { getFavoriteIds } from "@/lib/favorites/store";
+import { matchEdits, type Mismatch } from "@/lib/gallery/match";
 
 import { Masonry } from "../masonry";
 import { PageTransition, Skeleton } from "../motion";
 import { PhotoTabs } from "../photo-tabs";
 
 export const metadata = { title: "Photos" };
+
+// What the photographer is told about an edit with no original to compare with.
+const warnings: Record<Mismatch, string> = {
+  "no-original": "No original has this name",
+  "several-originals": "Several originals have this name",
+};
 
 // Stand-in shapes while the real ones are still unknown.
 const skeletonShapes = [
@@ -62,6 +69,16 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
     fullSrc: signedImagePath(user.id, image.id, "full"),
   });
   const photos = images.map(toPhoto);
+  const matches = matchEdits(images, edited);
+  // An unmatched edit is a naming mistake only the photographer can fix: they
+  // see it with a warning, and the client doesn't get it until it is renamed.
+  const editedPhotos = edited.flatMap((image) => {
+    const mismatch = matches.get(image.id)?.mismatch;
+    if (mismatch && user.role !== "admin") return [];
+    return [
+      { ...toPhoto(image), warning: mismatch ? warnings[mismatch] : undefined },
+    ];
+  });
   const cover = photos[0]?.thumbSrc;
 
   return (
@@ -90,7 +107,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
         // Another folder starts over with its own hearts.
         key={folderId}
         photos={photos}
-        editedPhotos={edited.map(toPhoto)}
+        editedPhotos={editedPhotos}
         favoriteIds={favoriteIds && [...favoriteIds]}
       />
     </>
