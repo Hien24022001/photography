@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth/dal";
+import { attachment } from "@/lib/download";
 import { canViewImage } from "@/lib/drive/access";
 import { ImageNotFoundError, openImage } from "@/lib/drive/image";
 import { verifyImageSignature } from "@/lib/drive/signed-url";
@@ -88,17 +89,6 @@ export async function GET(
     // Never leak Drive error details to the client.
     return plain(502, "Image unavailable");
   }
-}
-
-// The name is given twice: a plain ASCII stand-in, then the exact one (RFC
-// 6266) for names with accents or other scripts.
-function attachment(name: string) {
-  const ascii = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
-  const exact = encodeURIComponent(name.toWellFormed()).replace(
-    /['()*]/g,
-    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${exact}`;
 }
 
 function plain(status: number, message: string) {

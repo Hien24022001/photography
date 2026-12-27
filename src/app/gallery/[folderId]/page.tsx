@@ -120,6 +120,7 @@ async function AllPhotos({ params }: PageProps<"/gallery/[folderId]">) {
       <PhotoTabs
         // Another folder starts over with its own hearts.
         key={folderId}
+        folderId={folderId}
         photos={photos}
         editedPhotos={editedPhotos}
         favoriteIds={favoriteIds && [...favoriteIds]}

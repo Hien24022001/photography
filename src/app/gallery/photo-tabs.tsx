@@ -46,10 +46,12 @@ async function save(id: string, on: boolean) {
  * kept in the URL (?tab=workbook, ?tab=edited) without asking the server again.
  */
 export function PhotoTabs({
+  folderId,
   photos,
   editedPhotos,
   favoriteIds,
 }: {
+  folderId: string;
   photos: Photo[];
   editedPhotos: Photo[];
   /** Null for the photographer, who has no hearts and no Workbook. */
@@ -139,6 +141,17 @@ export function PhotoTabs({
           Clients can&apos;t see unmatched edits. An edit needs the same filename
           as exactly one original (the extension doesn&apos;t matter).
         </p>
+      )}
+      {current === "workbook" && picks.length > 0 && (
+        // Saved as a file by the server's headers. `download` keeps the page in
+        // place if the server answers with an error instead.
+        <a
+          href={`/api/folders/${folderId}/zip?set=workbook`}
+          download
+          className="mt-4 inline-block rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-white/10"
+        >
+          Download all as zip
+        </a>
       )}
       {shown.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
